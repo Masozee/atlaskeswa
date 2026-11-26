@@ -24,7 +24,7 @@ export function ServiceOverview() {
   if (isLoading) return <Skeleton />;
   if (isError || !summary) {
     return (
-      <p className="text-[15px] text-foreground/80">
+      <p className="text-[0.9375rem] text-foreground/80">
         Ringkasan layanan gagal dimuat. Coba muat ulang halaman ini.
       </p>
     );

@@ -27,12 +27,15 @@ BUCKETS = [
     ('puskesmas', 'Puskesmas', ['puskesmas']),
     ('biro_psikologi', 'Biro psikologi', ['klinik atau biro psikologi']),
     ('praktek_dokter', 'Praktek dokter mandiri', ['praktek dokter mandiri']),
+    # Q4 codes 6–10: rehabilitation, social and faith-based institutions.
     ('rehabsos', 'Rehabsos/agama', [
         'balai atau unit rehabilitasi',
         'panti sosial/lembaga rehabilitasi sosial/pondok pesantren',
+        'organisasi berbasis komunitas',
+        'lembaga swadaya masyarakat (lsm)',
         'lembaga kesejahteraan sosial (lks)',
     ]),
-    ('kader', 'Kader/DSSJ/Yandu', ['kader kesehatan', 'organisasi berbasis komunitas']),
+    ('kader', 'Kader/DSSJ/Yandu', ['kader kesehatan']),
     ('tksk', 'TKSK', ['tksk (tenaga kesejahteraan sosial kecamatan)']),
 ]
 OTHER_BUCKET = ('lainnya', 'Lainnya')
@@ -40,6 +43,14 @@ OTHER_BUCKET = ('lainnya', 'Lainnya')
 _BUCKET_BY_TYPE = {
     facility_type: key for key, _label, types in BUCKETS for facility_type in types
 }
+
+# Buckets the chart shows as one bar rather than one per Q4 type.
+CHART_MERGED_BUCKETS = {'rehabsos'}
+_BUCKET_LABEL = {key: label for key, label, _types in BUCKETS}
+
+
+def _normalise(label):
+    return ' '.join(label.lower().split())
 
 SERVICE_TYPES = [
     ('R', 'Rawat inap'),
@@ -118,7 +129,7 @@ def bucket_keys(facility_types):
     """Provider buckets for Q4's (multi-select) facility types, deduplicated."""
     keys = []
     for label in facility_types:
-        key = _BUCKET_BY_TYPE.get(' '.join(label.lower().split()), OTHER_BUCKET[0])
+        key = _BUCKET_BY_TYPE.get(_normalise(label), OTHER_BUCKET[0])
         if key not in keys:
             keys.append(key)
     return keys or [OTHER_BUCKET[0]]
@@ -238,14 +249,24 @@ def facility_type_chart(surveys):
     the two agree; the tables below it count each facility's latest survey.
     Q4 is multi-select, so a survey counts under each type it ticked; one with
     no Q4 answer has no type to count under and is left out, as it is there.
+
+    Types in `CHART_MERGED_BUCKETS` (Q4 codes 6–10) share one bar under the
+    bucket's label; a survey ticking two of them counts there once.
     """
     # normalised label -> row, keeping the label as first answered
     rows = {}
     for survey in surveys:
         offered = {service_type for service_type, _column in _columns(survey)}
-        for label in dict.fromkeys(survey.facility_types):
+        groups = {}
+        for label in survey.facility_types:
+            key = _normalise(label)
+            bucket = _BUCKET_BY_TYPE.get(key)
+            if bucket in CHART_MERGED_BUCKETS:
+                key, label = f'bucket:{bucket}', _BUCKET_LABEL[bucket]
+            groups.setdefault(key, label)
+        for key, label in groups.items():
             row = rows.setdefault(
-                ' '.join(label.lower().split()),
+                key,
                 {'facility_type': label, 'total': 0, **{t: 0 for t, _l in SERVICE_TYPES}},
             )
             row['total'] += 1

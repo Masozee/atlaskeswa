@@ -1,12 +1,24 @@
 import type { Metadata } from 'next';
 import { ArticlePage } from '@/components/article-page';
-import { KLASIFIKASI_OMMHA } from '@/lib/articles';
+import { fetchSiteContent } from '@/lib/site-content';
 
-export const metadata: Metadata = {
-  title: `${KLASIFIKASI_OMMHA.title} — OMMHA`,
-  description: KLASIFIKASI_OMMHA.description,
-};
+/* Copy, cover and body are edited in the CMS (/dashboard/konten/klasifikasi-ommha). */
 
-export default function KlasifikasiOmmhaPage() {
-  return <ArticlePage article={KLASIFIKASI_OMMHA} />;
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await fetchSiteContent('klasifikasi-ommha');
+  return { title: `${content.title} — OMMHA`, description: content.description };
+}
+
+export default async function KlasifikasiOmmhaPage() {
+  const content = await fetchSiteContent('klasifikasi-ommha');
+  return (
+    <ArticlePage
+      article={{
+        title: content.title,
+        description: content.description,
+        cover: content.cover.src ? content.cover : undefined,
+        body: content.body,
+      }}
+    />
+  );
 }

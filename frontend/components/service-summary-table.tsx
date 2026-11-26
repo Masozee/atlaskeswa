@@ -8,7 +8,7 @@ import { EMPTY, type ReportTable } from '@/lib/location-report';
  */
 function SummaryTable({ table }: { table: ReportTable }) {
   return (
-    <table className="w-full border-collapse text-[14px]">
+    <table className="w-full border-collapse text-[0.875rem]">
       <thead>
         <tr className="border-b border-foreground/40">
           <th className="w-[42%] py-1.5 pr-3 text-left font-medium">Layanan</th>
@@ -45,13 +45,18 @@ function SummaryTable({ table }: { table: ReportTable }) {
   );
 }
 
-/** The summary tables for one DESDE-LTC branch: one per slot of its family. */
-export function ServiceSummary({ title, tables }: { title: string; tables: ReportTable[] }) {
+/**
+ * The summary tables for one DESDE-LTC branch: one per slot of its family the
+ * facility actually offers. Slots without data are left off the page (the
+ * printed report still lists them, each a row of dashes).
+ */
+export function ServiceSummary({ title, tables: all }: { title: string; tables: ReportTable[] }) {
+  const tables = all.filter((table) => table.available);
   if (tables.length === 0) return null;
 
   return (
     <div className="mt-6">
-      <h3 className="text-[15px] font-semibold mb-3">{title}</h3>
+      <h3 className="text-[0.9375rem] font-semibold mb-3">{title}</h3>
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2 lg:items-start">
         {tables.map((table) => (
           <SummaryTable key={table.label} table={table} />

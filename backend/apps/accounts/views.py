@@ -15,11 +15,14 @@ from .serializers import (
 )
 from .permissions import IsAdmin, IsSurveyorOrAdmin, CanAccessUserData
 from .mixins import StatusBasedFilterMixin
+from apps.logs.mixins import AuditLogMixin, snapshot
+from apps.logs.models import ActivityLog
+from apps.accounts.authentication import temp_editor_is_expired
 
 User = get_user_model()
 
 
-class UserViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
+class UserViewSet(AuditLogMixin, StatusBasedFilterMixin, viewsets.ModelViewSet):
     """
     ViewSet for User model with role-based access control
     Uses StatusBasedFilterMixin for RBAC filtering
@@ -61,6 +64,41 @@ class UserViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
             return [IsAuthenticated(), CanAccessUserData()]
         return [IsAuthenticated()]
 
+    def audit_label(self, obj):
+        return obj.email
+
+    def perform_create(self, serializer):
+        super().perform_create(serializer)  # AuditLogMixin logs CREATE
+        user = serializer.instance
+        if user.role:
+            self.audit(
+                ActivityLog.Action.ROLE_ASSIGNED,
+                f'Assigned role {user.role} to new user {user.email}',
+                obj=user,
+                changes={'role': {'old': None, 'new': user.role}},
+            )
+
+    def perform_update(self, serializer):
+        before = snapshot(serializer.instance)
+        super().perform_update(serializer)  # AuditLogMixin logs UPDATE with diff
+        user = serializer.instance
+        if before.get('role') != user.role:
+            self.audit(
+                ActivityLog.Action.ROLE_ASSIGNED,
+                f'Changed role of {user.email}: {before.get("role")} -> {user.role}',
+                obj=user,
+                severity=ActivityLog.Severity.WARNING,
+                changes={'role': {'old': before.get('role'), 'new': user.role}},
+            )
+        if before.get('is_active') != user.is_active:
+            self.audit(
+                ActivityLog.Action.PERMISSION_CHANGED,
+                f'{"Activated" if user.is_active else "Deactivated"} user {user.email}',
+                obj=user,
+                severity=ActivityLog.Severity.WARNING,
+                changes={'is_active': {'old': before.get('is_active'), 'new': user.is_active}},
+            )
+
     # get_queryset is now handled by StatusBasedFilterMixin
     # The mixin automatically filters based on role:
     # - ADMIN: sees all users (including inactive)
@@ -81,7 +119,9 @@ class UserViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
             partial=True
         )
         serializer.is_valid(raise_exception=True)
+        before = snapshot(request.user)
         serializer.save()
+        self.audit_updated(request.user, before, description=f'Updated own profile: {request.user.email}')
         return Response(serializer.data)
 
     @action(detail=False, methods=['post'])
@@ -94,6 +134,13 @@ class UserViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
 
         # Check old password
         if not user.check_password(serializer.validated_data['old_password']):
+            self.audit(
+                ActivityLog.Action.PASSWORD_CHANGED,
+                f'Failed password change for {user.email}: wrong current password',
+                obj=user,
+                severity=ActivityLog.Severity.WARNING,
+                metadata={'success': False},
+            )
             return Response(
                 {'old_password': 'Incorrect password'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -102,6 +149,12 @@ class UserViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
         # Set new password
         user.set_password(serializer.validated_data['new_password'])
         user.save()
+        self.audit(
+            ActivityLog.Action.PASSWORD_CHANGED,
+            f'Changed password for {user.email}',
+            obj=user,
+            metadata={'success': True},
+        )
 
         return Response({'detail': 'Password changed successfully'})
 
@@ -180,6 +233,14 @@ class CustomTokenObtainPairView(BaseTokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         email = request.data.get('email', '')
+
+        # Temporary editor accounts stop working once their window has passed.
+        temp_user = User.objects.filter(email__iexact=email, role='TEMP_EDITOR').first()
+        if temp_user is not None and temp_editor_is_expired(temp_user):
+            return Response(
+                {'detail': 'Akses editor sementara telah berakhir.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         try:
             response = super().post(request, *args, **kwargs)

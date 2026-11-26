@@ -211,7 +211,7 @@ function PenyediaLayananContent() {
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.08]">
             Penyedia Layanan Kesehatan Jiwa di Kabupaten Kebumen
           </h1>
-          <p className="mt-4 text-[15px] text-foreground/80 max-w-[62ch]">
+          <p className="mt-4 text-[0.9375rem] text-foreground/80 max-w-[62ch]">
             Berikut ini adalah penyedia layanan kesehatan jiwa di Kabupaten Kebumen hasil survei
             pemetaan dengan menggunakan Klasifikasi OMMHA.
           </p>
@@ -250,7 +250,7 @@ function PenyediaLayananContent() {
           {isLoading ? (
             <ListSkeleton />
           ) : isError ? (
-            <p className="text-[15px] text-foreground/80 py-10">
+            <p className="text-[0.9375rem] text-foreground/80 py-10">
               Data layanan gagal dimuat. Coba muat ulang halaman ini.
             </p>
           ) : (
@@ -263,7 +263,7 @@ function PenyediaLayananContent() {
 
               {filtered.length === 0 ? (
                 <div className="py-10">
-                  <p className="text-[15px]">Tidak ada layanan yang cocok dengan filter ini.</p>
+                  <p className="text-[0.9375rem]">Tidak ada layanan yang cocok dengan filter ini.</p>
                   <Button variant="outline" onClick={reset} className={cn('mt-4', CONTROL)}>
                     Hapus filter
                   </Button>

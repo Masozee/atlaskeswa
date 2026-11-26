@@ -302,7 +302,7 @@ export default function DashboardPage() {
                         <p className="text-xs font-medium leading-tight truncate">{survey.service_name}</p>
                         <Badge
                           variant="outline"
-                          className="text-[10px] px-1.5 py-0"
+                          className="text-[0.625rem] px-1.5 py-0"
                         >
                           {survey.verification_status}
                         </Badge>

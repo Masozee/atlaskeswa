@@ -60,3 +60,35 @@ export function facilityLabels(raw: string | null | undefined) {
 }
 
 export const FACILITY_OTHER = { label: 'Lainnya', short: 'Lainnya', color: '#6B7280' };
+
+/**
+ * Q4 codes 6–10 (Balai, Panti/Ponpes, OBK, LSM, LKS) are reported as one
+ * provider group, as the "Penyedia layanan" page and its backend
+ * (`apps/survey/penyedia_layanan.py`) count them.
+ */
+export const REHABSOS_GROUP = { label: 'Rehabsos/agama', short: 'Rehabsos', color: '#FFBF47' };
+
+const REHABSOS_TYPES = new Set(
+  FACILITY_TYPES.slice(5, 10).map((type) => facilityKey(type.label))
+);
+
+/** The row a Q4 label is counted under: its own type, or the Rehabsos/agama group. */
+export function facilityGroup(label: string): {
+  label: string;
+  short: string;
+  color: string;
+  index: number;
+} {
+  const index = facilityIndex(label);
+  if (REHABSOS_TYPES.has(facilityKey(label))) {
+    // Sits where code 6 would.
+    return { ...REHABSOS_GROUP, index: 5 };
+  }
+  const type = FACILITY_TYPES[index];
+  return {
+    label,
+    short: type?.short ?? label,
+    color: (type ?? FACILITY_OTHER).color,
+    index,
+  };
+}

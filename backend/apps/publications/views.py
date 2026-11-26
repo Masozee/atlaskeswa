@@ -8,6 +8,9 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
+from apps.logs.mixins import AuditLogMixin, snapshot
+from apps.logs.models import ActivityLog
+
 from .models import Publication
 from .serializers import PublicationListSerializer, PublicationSerializer, resolve_asset
 
@@ -37,7 +40,7 @@ def human_size(num_bytes):
     return f'{num_bytes / (1024 * 1024):.1f} MB'.replace('.', ',')
 
 
-class PublicationViewSet(viewsets.ModelViewSet):
+class PublicationViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     Publications (press releases, reports, articles).
 
@@ -70,11 +73,17 @@ class PublicationViewSet(viewsets.ModelViewSet):
             return PublicationListSerializer
         return PublicationSerializer
 
+    def audit_label(self, obj):
+        return f'{obj.title} ({obj.slug})'
+
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user, updated_by=self.request.user)
+        self.audit_created(serializer.instance)
 
     def perform_update(self, serializer):
+        before = snapshot(serializer.instance)
         serializer.save(updated_by=self.request.user)
+        self.audit_updated(serializer.instance, before)
 
     @action(detail=False, methods=['post'], url_path='upload',
             parser_classes=[MultiPartParser, FormParser])
@@ -93,6 +102,13 @@ class PublicationViewSet(viewsets.ModelViewSet):
                             status=status.HTTP_400_BAD_REQUEST)
         name = f'{slugify(stem)[:80] or "berkas"}-{uuid.uuid4().hex[:8]}{ext}'
         path = default_storage.save(f'publikasi/uploads/{name}', upload)
+        self.audit(
+            ActivityLog.Action.FILE_UPLOAD,
+            f'Uploaded publication file: {upload.name}',
+            model_name='Publication',
+            object_repr=path[:200],
+            metadata={'filename': upload.name, 'path': path, 'size': upload.size},
+        )
         return Response({
             'path': path,
             'url': resolve_asset(request, path),

@@ -61,7 +61,9 @@ export function responsesToAnswers(answers: StoredAnswer[] | undefined | null): 
       value = { latitude: a.gps_latitude, longitude: a.gps_longitude };
     } else if (a.geographic_unit != null) {
       value = a.geographic_unit;
-    } else if (a.coverage_level != null) {
+    } else if (!isEmpty(a.coverage_level)) {
+      // The API sends "" for answers that have no coverage level; treating that
+      // as the value would drop the real (text/number/date) answer below.
       value = a.coverage_level;
     } else if (a.boolean_value != null) {
       value = a.boolean_value;

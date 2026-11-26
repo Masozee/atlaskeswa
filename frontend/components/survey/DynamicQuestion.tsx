@@ -201,7 +201,13 @@ export function DynamicQuestion({ question, value, onChange, onOtherTextChange, 
         );
 
       case 'MULTIPLE_CHOICE':
-        const currentValues = Array.isArray(value) ? value : [];
+        // A saved response with one selection loads as a scalar (see
+        // responsesToAnswers); treat it as a one-item list so it shows ticked.
+        const currentValues: string[] = Array.isArray(value)
+          ? value
+          : value !== null && value !== undefined && value !== ''
+            ? [String(value)]
+            : [];
         return (
           <div className="space-y-2">
             {options?.map((option: QuestionOption) => (

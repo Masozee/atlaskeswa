@@ -108,7 +108,7 @@ export default function KecamatanPage() {
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.08]">
             Kecamatan
           </h1>
-          <p className="mt-4 text-[15px] text-foreground/80 max-w-[62ch]">
+          <p className="mt-4 text-[0.9375rem] text-foreground/80 max-w-[62ch]">
             {data ? (
               <>
                 Pada bagian ini menyajikan tabel daftar kecamatan yang mencakup total{' '}
@@ -137,7 +137,7 @@ export default function KecamatanPage() {
           {isLoading ? (
             <ListSkeleton />
           ) : isError ? (
-            <p className="text-[15px] text-foreground/80 py-10">
+            <p className="text-[0.9375rem] text-foreground/80 py-10">
               Data kecamatan gagal dimuat. Coba muat ulang halaman ini.
             </p>
           ) : (
@@ -156,7 +156,7 @@ export default function KecamatanPage() {
 
               {filtered.length === 0 ? (
                 <div className="py-10">
-                  <p className="text-[15px]">Tidak ada kecamatan yang cocok.</p>
+                  <p className="text-[0.9375rem]">Tidak ada kecamatan yang cocok.</p>
                   <Button
                     variant="outline"
                     onClick={() => setSearch('')}

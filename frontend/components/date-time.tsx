@@ -33,7 +33,7 @@ export function DateTime() {
   return (
     <div className="flex flex-col items-end gap-0.5">
       <span className="text-xs text-muted-foreground">{formatDate(currentTime)}</span>
-      <span className="text-[10px] font-mono text-muted-foreground">{formatTime(currentTime)}</span>
+      <span className="text-[0.625rem] font-mono text-muted-foreground">{formatTime(currentTime)}</span>
     </div>
   )
 }

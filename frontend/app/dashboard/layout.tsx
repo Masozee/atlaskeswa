@@ -1,6 +1,5 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { AuthGuard } from "@/components/auth-guard"
+import { DashboardShell } from "@/components/dashboard-shell"
 
 export default function DashboardLayout({
   children,
@@ -9,18 +8,7 @@ export default function DashboardLayout({
 }) {
   return (
     <AuthGuard>
-      <SidebarProvider
-        style={
-          {
-            "--sidebar-width": "380px",
-          } as React.CSSProperties
-        }
-      >
-        <AppSidebar />
-        <SidebarInset className="bg-muted/50">
-          {children}
-        </SidebarInset>
-      </SidebarProvider>
+      <DashboardShell>{children}</DashboardShell>
     </AuthGuard>
   );
 }

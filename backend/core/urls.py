@@ -32,6 +32,7 @@ urlpatterns = [
     path('v1/secondary/', include('apps.secondary.urls')),
     path('v1/settings/', include('apps.settings.urls')),
     path('v1/publications/', include('apps.publications.urls')),
+    path('v1/site-content/', include('apps.publications.site_urls')),
 ]
 
 # Serve media files in development

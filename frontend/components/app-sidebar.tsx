@@ -189,6 +189,7 @@ const data = {
       submenus: [
         { title: "Semua Publikasi", url: "/dashboard/publikasi", icon: News01Icon },
         { title: "Tambah Publikasi", url: "/dashboard/publikasi/new", icon: AddCircleIcon },
+        { title: "Halaman Situs", url: "/dashboard/konten", icon: Globe02Icon },
       ],
     },
     {
@@ -528,7 +529,7 @@ function DesktopSidebar({
           >
             <HugeiconsIcon icon={Search01Icon} size={16} />
             <span>Cari submenu...</span>
-            <kbd className="ml-auto pointer-events-none hidden h-5 select-none items-center gap-1 rounded border border-white/20 bg-white/10 px-1.5 font-mono text-[10px] font-medium text-white/70 opacity-100 sm:flex">
+            <kbd className="ml-auto pointer-events-none hidden h-5 select-none items-center gap-1 rounded border border-white/20 bg-white/10 px-1.5 font-mono text-[0.625rem] font-medium text-white/70 opacity-100 sm:flex">
               <span className="text-xs">⌘</span>K
             </kbd>
           </button>

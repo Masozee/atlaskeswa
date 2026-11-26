@@ -18,7 +18,7 @@ export function headingId(text: string) {
 }
 
 export function Caption({ children }: { children: React.ReactNode }) {
-  return <figcaption className="mt-3 text-[13px] text-muted-foreground leading-snug">{children}</figcaption>;
+  return <figcaption className="mt-3 text-[0.8125rem] text-muted-foreground leading-snug">{children}</figcaption>;
 }
 
 export function BlockView({ block }: { block: Block }) {
@@ -88,7 +88,7 @@ export function BlockView({ block }: { block: Block }) {
       return (
         <figure className="py-2">
           <Caption>{block.caption}</Caption>
-          <table className="mt-3 w-full border-collapse text-[15px]">
+          <table className="mt-3 w-full border-collapse text-[0.9375rem]">
             {block.head && (
               <thead>
                 <tr className="border-b border-foreground/40">
@@ -132,7 +132,7 @@ export function BlockView({ block }: { block: Block }) {
                 >
                   {index + 1}
                 </span>
-                <span className="text-[15px] leading-snug text-foreground">{item}</span>
+                <span className="text-[0.9375rem] leading-snug text-foreground">{item}</span>
               </li>
             ))}
           </ol>
@@ -150,7 +150,7 @@ export function BlockView({ block }: { block: Block }) {
                   aria-hidden
                   className="absolute -left-[1.84rem] top-1.5 h-3 w-3 rounded-full border-2 border-background bg-[#07579E]"
                 />
-                <p className="text-[15px] font-medium leading-snug text-foreground">{item.title}</p>
+                <p className="text-[0.9375rem] font-medium leading-snug text-foreground">{item.title}</p>
                 <p className="text-sm text-muted-foreground">{item.period}</p>
               </li>
             ))}
@@ -162,8 +162,8 @@ export function BlockView({ block }: { block: Block }) {
     case 'callout':
       return (
         <aside className="rounded-lg bg-[#07579E] p-5 text-white">
-          <p className="text-[15px] font-medium">{block.title}</p>
-          <ul className="mt-3 space-y-1.5 list-disc pl-5 text-[15px] text-white/90 marker:text-white/60">
+          <p className="text-[0.9375rem] font-medium">{block.title}</p>
+          <ul className="mt-3 space-y-1.5 list-disc pl-5 text-[0.9375rem] text-white/90 marker:text-white/60">
             {block.items.map((item) => (
               <li key={item}>{item}</li>
             ))}

@@ -1,15 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { PUBLIC_CONTAINER } from '@/lib/public-layout';
-
-const FOOTER_LINKS = [
-  { href: '/dashboard/help/faq', label: 'FAQ' },
-  { href: '/dashboard/help/support', label: 'Dukungan' },
-];
+import { useSiteContent } from '@/hooks/use-site-content';
 
 /** Footer for every public surface. Lifted out of the landing page so the two
- *  stay identical. */
+ *  stay identical. Copy and links come from the CMS ("Seluruh situs"); it sits
+ *  below the fold, so it reads them client-side on every page type. */
 export function PublicFooter() {
+  const site = useSiteContent('situs');
   return (
     <footer className="border-t py-10">
       <div className={PUBLIC_CONTAINER}>
@@ -20,18 +20,18 @@ export function PublicFooter() {
             </div>
             <div>
               <div className="font-semibold">OMMHA</div>
-              <div className="text-xs text-muted-foreground">One Map for Mental Health Atlas</div>
+              <div className="text-xs text-muted-foreground">{site?.footer_tagline}</div>
             </div>
           </div>
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            {FOOTER_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className="hover:text-foreground transition-colors">
+            {(site?.footer_links ?? []).map((link) => (
+              <Link key={`${link.href}-${link.label}`} href={link.href} className="hover:text-foreground transition-colors">
                 {link.label}
               </Link>
             ))}
           </div>
           <div className="text-sm text-muted-foreground">
-            © 2025 Atlas Keswa. Hak cipta dilindungi.
+            {site?.footer_copyright}
           </div>
         </div>
       </div>

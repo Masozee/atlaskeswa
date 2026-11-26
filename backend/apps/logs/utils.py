@@ -4,6 +4,23 @@ Utility functions for activity logging
 from .models import ActivityLog
 
 
+AUDIT_FLAG = '_audit_logged'
+
+
+def mark_audit_logged(request):
+    """Flag a request as audit-logged so the ViewSet safety net skips it."""
+    for target in (request, getattr(request, '_request', None)):
+        if target is not None:
+            try:
+                setattr(target, AUDIT_FLAG, True)
+            except AttributeError:
+                pass
+
+
+def was_audit_logged(request):
+    return bool(getattr(request, AUDIT_FLAG, False))
+
+
 def get_client_ip(request):
     """Extract client IP from request"""
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
@@ -41,7 +58,8 @@ def log_activity(
     """
     from django.contrib.contenttypes.models import ContentType
 
-    user = request.user if request.user.is_authenticated else None
+    user = getattr(request, 'user', None)
+    user = user if user is not None and user.is_authenticated else None
     username = user.email if user else 'anonymous'
 
     log_data = {
@@ -63,11 +81,15 @@ def log_activity(
     # Add content type if object is provided
     if obj is not None:
         log_data['content_type'] = ContentType.objects.get_for_model(obj)
-        log_data['object_id'] = obj.pk
+        # object_id is a PositiveIntegerField: only integer keys fit.
+        if isinstance(obj.pk, int):
+            log_data['object_id'] = obj.pk
         if not object_repr:
             log_data['object_repr'] = str(obj)[:200]
 
-    return ActivityLog.objects.create(**log_data)
+    entry = ActivityLog.objects.create(**log_data)
+    mark_audit_logged(request)
+    return entry
 
 
 def log_create(request, obj, description=None):

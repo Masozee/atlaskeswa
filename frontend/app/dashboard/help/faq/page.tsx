@@ -14,11 +14,9 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { Separator } from '@/components/ui/separator';
 import { InlineText } from '@/components/inline-text';
-import { PUBLIC_FAQ } from '@/lib/faq';
+import { useSiteContent } from '@/hooks/use-site-content';
 
-const faqs = [
-  // The landing page's questions lead, so "Lihat semua FAQ" opens on them.
-  ...PUBLIC_FAQ.map((faq, index) => ({ id: 100 + index, category: 'OMMHA', ...faq })),
+const STATIC_FAQS = [
   {
     id: 1,
     category: 'Umum',
@@ -94,6 +92,12 @@ const breadcrumbs = [
 ];
 
 export default function FAQPage() {
+  // The landing page's questions (edited in the CMS) lead, so "Lihat semua FAQ" opens on them.
+  const faqItems = useSiteContent('beranda')?.faq_items ?? [];
+  const faqs = [
+    ...faqItems.map((faq, index) => ({ id: 100 + index, category: 'OMMHA', ...faq })),
+    ...STATIC_FAQS,
+  ];
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 

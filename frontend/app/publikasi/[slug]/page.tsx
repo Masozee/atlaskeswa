@@ -47,8 +47,8 @@ export async function generateMetadata({
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-[15px]">{children}</dd>
+      <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-[0.9375rem]">{children}</dd>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function Sidebar({ publication }: { publication: Publication }) {
 
       {headings.length > 1 && (
         <nav aria-label="Daftar isi" className="hidden lg:block">
-          <p className="text-[13px] text-muted-foreground mb-2">Daftar isi</p>
+          <p className="text-[0.8125rem] text-muted-foreground mb-2">Daftar isi</p>
           <ol className="space-y-1.5 text-sm">
             {headings.map((heading) => (
               <li key={heading.text}>
@@ -111,7 +111,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ sl
 
       <main className={`${PUBLIC_CONTAINER} pb-24`}>
         <header className="pt-8 pb-8">
-          <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="text-[0.8125rem] text-muted-foreground">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
                 <Link href="/" className="inline-block py-1 -my-1 hover:text-foreground transition-colors">
@@ -130,7 +130,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ sl
           </nav>
 
           <Badge className="mt-5 border-0 bg-[#07579E] text-white">{publication.type}</Badge>
-          <h1 className="mt-3 max-w-[28ch] text-[30px] sm:text-[40px] font-semibold tracking-tight leading-[1.1] text-balance">
+          <h1 className="mt-3 max-w-[28ch] text-[1.875rem] sm:text-[2.5rem] font-semibold tracking-tight leading-[1.1] text-balance">
             {publication.title}
           </h1>
           <p className="mt-4 max-w-[68ch] text-lg text-foreground/80 leading-relaxed">{publication.excerpt}</p>
@@ -154,7 +154,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ sl
           <div className="lg:order-2">
             <Sidebar publication={publication} />
           </div>
-          <article className="lg:order-1 max-w-[68ch] space-y-5 text-[16px] leading-[1.75] text-foreground/85">
+          <article className="lg:order-1 max-w-[68ch] space-y-5 text-[1rem] leading-[1.75] text-foreground/85">
             {publication.body.map((block, index) => (
               <BlockView key={index} block={block} />
             ))}
@@ -163,7 +163,7 @@ export default async function PublicationPage({ params }: { params: Promise<{ sl
                 in the original. */}
             {publication.file && (
               <div className="mt-8 flex flex-col gap-4 rounded-lg border bg-muted/30 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[15px] leading-snug text-foreground">
+                <p className="text-[0.9375rem] leading-snug text-foreground">
                   {publication.type === 'Laporan'
                     ? 'Hasil pemetaan dan rencana tindak lanjut selengkapnya ada di laporan lengkap.'
                     : 'Dokumen lengkap tersedia untuk diunduh.'}

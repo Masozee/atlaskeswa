@@ -171,7 +171,7 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
           <div className="relative h-28 w-full">
             <Image
               src={survey.thumbnail}
-              alt={survey.name ?? "Foto fasilitas"}
+              alt={survey.service_name ?? survey.name ?? "Foto fasilitas"}
               fill
               sizes="288px"
               className="object-cover"
@@ -184,12 +184,14 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
               href={`/lokasi/${survey.id}`}
               className="font-semibold text-sm leading-snug text-primary hover:underline"
             >
-              {survey.name ?? survey.service_name ?? "Tanpa nama"}
+              {/* The directory name (/dashboard/services) wins over Q1 as typed, as on
+                  /penyedia-layanan and /lokasi. */}
+              {survey.service_name ?? survey.name ?? "Tanpa nama"}
             </Link>
             <div className="flex flex-wrap gap-1 mt-1.5">
               {survey.kategori && (
                 <Badge
-                  className="text-[10px] px-1.5 py-0 text-white"
+                  className="text-[0.625rem] px-1.5 py-0 text-white"
                   style={{ backgroundColor: kategoriColor(survey.kategori) }}
                 >
                   {kategoriLabel(survey.kategori)}
@@ -197,7 +199,7 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
               )}
               <Badge
                 className={cn(
-                  "text-[10px] px-1.5 py-0",
+                  "text-[0.625rem] px-1.5 py-0",
                   isVerified ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                 )}
               >
@@ -220,19 +222,19 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
 
           {shownCodes.length > 0 && (
             <div className="pt-1 border-t">
-              <p className="text-[10px] text-muted-foreground mb-1">Kode DESDE-LTC:</p>
+              <p className="text-[0.625rem] text-muted-foreground mb-1">Kode DESDE-LTC:</p>
               <div className="flex flex-wrap gap-1">
                 {shownCodes.map((code) => (
                   <span
                     key={code}
                     title={code}
-                    className="text-[10px] bg-muted px-1.5 py-0.5 rounded"
+                    className="text-[0.625rem] bg-muted px-1.5 py-0.5 rounded"
                   >
                     {code.split(" — ")[0]}
                   </span>
                 ))}
                 {codes.length > shownCodes.length && (
-                  <span className="text-[10px] text-muted-foreground px-1 py-0.5">
+                  <span className="text-[0.625rem] text-muted-foreground px-1 py-0.5">
                     +{codes.length - shownCodes.length}
                   </span>
                 )}
@@ -241,7 +243,7 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
           )}
 
           {surveyDate && (
-            <div className="flex items-center justify-between pt-1 border-t text-[10px] text-muted-foreground">
+            <div className="flex items-center justify-between pt-1 border-t text-[0.625rem] text-muted-foreground">
               <span>Tanggal survei:</span>
               <span className="font-medium">{surveyDate}</span>
             </div>

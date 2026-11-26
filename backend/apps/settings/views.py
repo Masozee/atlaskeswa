@@ -5,14 +5,27 @@ from rest_framework.permissions import IsAuthenticated
 from apps.accounts.permissions import IsAdmin
 from .models import SystemSettings
 from .serializers import SystemSettingsSerializer
+from apps.logs.mixins import AuditLogMixin, snapshot, diff
+from apps.logs.models import ActivityLog
 
 
-class SystemSettingsViewSet(viewsets.ViewSet):
+class SystemSettingsViewSet(AuditLogMixin, viewsets.ViewSet):
     """
     ViewSet for System Settings (Singleton)
     Only admins can modify settings, but anyone can view them
     """
     permission_classes = [IsAuthenticated]
+    audit_model_name = 'SystemSettings'
+
+    def _audit_settings_change(self, before, settings, description):
+        changes = diff(before, snapshot(settings))
+        self.audit(
+            ActivityLog.Action.SETTINGS_CHANGE,
+            f'{description}' + (f' ({", ".join(changes)})' if changes else ' (no field changes)'),
+            obj=settings,
+            severity=ActivityLog.Severity.WARNING,
+            changes=changes or None,
+        )
 
     def get_permissions(self):
         """Only admins can update settings"""
@@ -41,7 +54,9 @@ class SystemSettingsViewSet(viewsets.ViewSet):
             context={'request': request}
         )
         serializer.is_valid(raise_exception=True)
+        before = snapshot(settings)
         serializer.save()
+        self._audit_settings_change(before, settings, 'Updated system settings')
         return Response(serializer.data)
 
     def partial_update(self, request, pk=None):
@@ -54,7 +69,9 @@ class SystemSettingsViewSet(viewsets.ViewSet):
             context={'request': request}
         )
         serializer.is_valid(raise_exception=True)
+        before = snapshot(settings)
         serializer.save()
+        self._audit_settings_change(before, settings, 'Updated system settings')
         return Response(serializer.data)
 
     @action(detail=False, methods=['get'])
@@ -75,12 +92,14 @@ class SystemSettingsViewSet(viewsets.ViewSet):
     def reset_to_defaults(self, request):
         """Reset settings to default values"""
         settings = SystemSettings.load()
+        before = snapshot(settings)
 
         # Delete and recreate to reset to defaults
         settings.delete()
         new_settings = SystemSettings.load()
         new_settings.updated_by = request.user
         new_settings.save()
+        self._audit_settings_change(before, new_settings, 'Reset system settings to defaults')
 
         serializer = SystemSettingsSerializer(new_settings)
         return Response(serializer.data)

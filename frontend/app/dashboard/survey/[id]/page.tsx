@@ -49,8 +49,18 @@ import {
   Image03Icon,
   Upload06Icon,
   Delete01Icon,
+  PencilEdit02Icon,
+  MoreHorizontalIcon,
 } from 'hugeicons-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
+import { TempEditorAccessCard } from '@/components/survey/temp-editor-access-card';
 
 const getStatusBadge = (status: string, statusDisplay?: string) => {
   const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -299,6 +309,11 @@ export default function SurveyDetailPage({
   // admin decides whether the location goes on the public map.
   const canPublish = currentUser?.role === 'VERIFIER' || isAdmin;
   const isPublished = survey.is_published === true;
+  // Mirrors the backend rule: the surveyor edits DRAFT/REJECTED, an admin
+  // can correct a response at any status.
+  const canEdit = isAdmin || (
+    (isDraft || isRejected) && survey.surveyor === currentUser?.id
+  );
   const canRequestDeletion = !isAdmin &&
     survey.surveyor === currentUser?.id &&
     !survey.deletion_requested;
@@ -382,35 +397,48 @@ export default function SurveyDetailPage({
                 </Button>
               )}
 
-              {canVerify && (
-                <>
-                  <Button
-                    variant="outline"
-                    className="gap-2"
-                    onClick={() => setRejectDialogOpen(true)}
-                  >
-                    <Cancel01Icon className="h-4 w-4" />
-                    Tolak
-                  </Button>
-                  <Button
-                    className="gap-2"
-                    onClick={() => setVerifyDialogOpen(true)}
-                  >
-                    <CheckmarkCircle02Icon className="h-4 w-4" />
-                    Verifikasi
-                  </Button>
-                </>
-              )}
-
-              {isAdmin && (
-                <Button
-                  variant="destructive"
-                  className="gap-2"
-                  onClick={() => setDeleteDialogOpen(true)}
-                >
-                  <Delete01Icon className="h-4 w-4" />
-                  Hapus
-                </Button>
+              {(canEdit || canVerify || isAdmin) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" aria-label="Aksi survei">
+                      <MoreHorizontalIcon className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    {canEdit && (
+                      <DropdownMenuItem
+                        onClick={() => router.push(`/dashboard/survey/${id}/edit`)}
+                      >
+                        <PencilEdit02Icon className="h-4 w-4" />
+                        Edit
+                      </DropdownMenuItem>
+                    )}
+                    {canVerify && (
+                      <>
+                        <DropdownMenuItem onClick={() => setVerifyDialogOpen(true)}>
+                          <CheckmarkCircle02Icon className="h-4 w-4" />
+                          Verifikasi
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setRejectDialogOpen(true)}>
+                          <Cancel01Icon className="h-4 w-4" />
+                          Tolak
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                    {isAdmin && (
+                      <>
+                        {(canEdit || canVerify) && <DropdownMenuSeparator />}
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => setDeleteDialogOpen(true)}
+                        >
+                          <Delete01Icon className="h-4 w-4" />
+                          Hapus
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
 
               {canRequestDeletion && (
@@ -714,7 +742,7 @@ export default function SurveyDetailPage({
                               <div key={`hdr-${answer.question_code}-${ctx}`} className="flex items-stretch gap-2.5 mt-3 mb-1">
                                 <div className="w-0.5 rounded-full bg-primary self-stretch" />
                                 <div>
-                                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                                  <p className="text-[0.625rem] uppercase tracking-wide text-muted-foreground">
                                     Detail untuk <strong>{answer.question_code}</strong>
                                   </p>
                                   {ctx && <p className="text-sm font-semibold text-primary">{upper(ctx)}</p>}
@@ -896,6 +924,8 @@ export default function SurveyDetailPage({
                   </div>
                 )}
               </div>
+
+              {isAdmin && <TempEditorAccessCard surveyId={Number(id)} />}
 
               {/* Verifier Notes */}
               {survey.verifier_notes && (

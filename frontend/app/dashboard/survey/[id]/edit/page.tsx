@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSurveyResponse, useUpdateSurveyResponse } from '@/hooks/use-survey-responses';
 import { useSurveyTemplate } from '@/hooks/use-survey-templates';
-import { DynamicSurveyForm } from '@/components/survey/DynamicSurveyForm';
+import { useCurrentUser } from '@/hooks/use-auth';
+import { SurveyWizard } from '@/components/survey/SurveyWizard';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { responsesToAnswers, type StoredAnswer } from '@/lib/survey-answers';
@@ -25,17 +26,20 @@ export default function EditSurveyPage({ params }: { params: Promise<{ id: strin
   const templateId = idOf(response?.template);
   const { data: template, isLoading: templateLoading } = useSurveyTemplate(templateId);
   const updateResponse = useUpdateSurveyResponse(responseId);
+  const { data: currentUser, isLoading: userLoading } = useCurrentUser();
 
   const breadcrumbs = [
     { label: 'Dasbor', href: '/dashboard' },
     { label: 'Survei', href: '/dashboard/survey' },
     { label: `Edit #${id}` },
   ];
+  // PageHeader needs the sidebar, which temporary editors don't get.
+  const header = currentUser?.role === 'TEMP_EDITOR' ? null : <PageHeader breadcrumbs={breadcrumbs} />;
 
-  if (isLoading || templateLoading) {
+  if (isLoading || templateLoading || userLoading) {
     return (
       <>
-        <PageHeader breadcrumbs={breadcrumbs} />
+        {header}
         <div className="flex flex-1 items-center justify-center py-24">
           <div className="text-center">
             <div className="h-14 w-14 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4" />
@@ -49,7 +53,7 @@ export default function EditSurveyPage({ params }: { params: Promise<{ id: strin
   if (error || !response || !template) {
     return (
       <>
-        <PageHeader breadcrumbs={breadcrumbs} />
+        {header}
         <div className="flex flex-1 flex-col items-center justify-center gap-4 py-24 text-center">
           <p className="text-sm text-muted-foreground">Survei tidak ditemukan atau gagal dimuat.</p>
           <Button asChild variant="outline">
@@ -60,13 +64,20 @@ export default function EditSurveyPage({ params }: { params: Promise<{ id: strin
     );
   }
 
-  // Only DRAFT / REJECTED responses are editable (backend enforces this too).
+  // DRAFT / REJECTED responses are editable by their surveyor; admins can
+  // correct a response at any status (backend enforces the same rule).
   const status = response.verification_status;
-  const editable = status === 'DRAFT' || status === 'REJECTED';
+  const isAdmin = currentUser?.role === 'ADMIN';
+  // A temporary editor is issued for this one survey so it can be fixed
+  // whatever its status; the API refuses it for any other survey.
+  const isTempEditor =
+    currentUser?.role === 'TEMP_EDITOR' && currentUser.temp_access?.survey_id === responseId;
+  const lockedStatus = status !== 'DRAFT' && status !== 'REJECTED';
+  const editable = !lockedStatus || isAdmin || isTempEditor;
   if (!editable) {
     return (
       <>
-        <PageHeader breadcrumbs={breadcrumbs} />
+        {header}
         <div className="flex flex-1 flex-col items-center justify-center gap-4 py-24 text-center">
           <p className="max-w-md text-sm text-muted-foreground">
             Survei ini sudah diajukan atau terverifikasi, sehingga tidak dapat diubah.
@@ -82,7 +93,6 @@ export default function EditSurveyPage({ params }: { params: Promise<{ id: strin
   const initialAnswers: SurveyAnswers = responsesToAnswers(
     (response.answers as unknown as StoredAnswer[]) ?? [],
   );
-  const serviceId = idOf(response.service) ?? 0;
 
   const handleSubmit = async (answers: SurveyAnswers) => {
     await updateResponse.mutateAsync({
@@ -96,25 +106,29 @@ export default function EditSurveyPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <PageHeader breadcrumbs={breadcrumbs} />
-      <div className="flex flex-1 flex-col gap-4 px-6 py-6">
+      {header}
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-6 pt-6">
         <div>
           <h1 className="text-xl font-bold">Edit Survei #{id}</h1>
           <p className="text-sm text-muted-foreground">
             {response.service_name ?? 'Fasilitas'} · {response.status_display ?? status}
           </p>
         </div>
-        <DynamicSurveyForm
+        {lockedStatus && !isTempEditor && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Survei ini berstatus {response.status_display ?? status}. Sebagai admin Anda dapat
+            mengoreksinya; statusnya tidak berubah dan setiap perubahan tercatat di log audit.
+          </div>
+        )}
+        {/* One question at a time, as on the mobile app: changing an answer
+            re-routes the questions after it. */}
+        <SurveyWizard
           template={template as SurveyTemplate}
-          serviceId={serviceId}
-          surveyDate={response.survey_date}
-          surveyPeriodStart={response.survey_period_start}
-          surveyPeriodEnd={response.survey_period_end}
           initialAnswers={initialAnswers}
-          onSubmitAnswers={handleSubmit}
-          submitLabel="Simpan Perubahan"
-          onSuccess={() => router.push(`/dashboard/survey/${id}`)}
-          onBack={() => router.push(`/dashboard/survey/${id}`)}
+          onSave={handleSubmit}
+          // A temporary editor has no detail page to return to; it stays here.
+          onSaved={isTempEditor ? undefined : () => router.push(`/dashboard/survey/${id}`)}
+          onBack={isTempEditor ? undefined : () => router.push(`/dashboard/survey/${id}`)}
         />
       </div>
     </>

@@ -142,17 +142,17 @@ function BranchStack({ family }: { family: Family }) {
     <div className="space-y-6">
       {family.branches.map((branch) => (
         <section key={branch.code}>
-          <h4 className="text-[15px] font-medium">
+          <h4 className="text-[0.9375rem] font-medium">
             <span className="tabular-nums">{branch.code}</span>{' '}
             <span className="font-normal">{branchLabel(branch, sharedCount)}</span>
           </h4>
           <dl className="mt-2.5 space-y-3">
             {branch.answers.map((answer) => (
               <div key={answer.question_code}>
-                <dt className="text-[14px] leading-snug text-muted-foreground">
+                <dt className="text-[0.875rem] leading-snug text-muted-foreground">
                   {toSentenceCase(answer.question_text)}
                 </dt>
-                <dd className="text-[15px] mt-0.5 break-words">{answerContent(answer)}</dd>
+                <dd className="text-[0.9375rem] mt-0.5 break-words">{answerContent(answer)}</dd>
               </div>
             ))}
           </dl>
@@ -167,14 +167,14 @@ function FamilyMatrix({ family }: { family: Family }) {
 
   return (
     <section>
-      {family.title && <h3 className="text-[15px] font-medium mb-3">{family.title}</h3>}
+      {family.title && <h3 className="text-[0.9375rem] font-medium mb-3">{family.title}</h3>}
 
       <div className="sm:hidden">
         <BranchStack family={family} />
       </div>
 
       <div className="hidden sm:block overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse text-[15px]">
+        <table className="w-full min-w-[720px] border-collapse text-[0.9375rem]">
           <thead>
             <tr className="border-b">
               <th className="py-2 pr-4 text-left align-bottom font-medium w-[34%]">
@@ -183,7 +183,7 @@ function FamilyMatrix({ family }: { family: Family }) {
               {family.branches.map((branch) => (
                 <th key={branch.code} className="py-2.5 px-3 text-left align-bottom font-medium">
                   <span className="tabular-nums">{branch.code}</span>
-                  <span className="block text-[13px] font-normal text-muted-foreground">
+                  <span className="block text-[0.8125rem] font-normal text-muted-foreground">
                     {branchLabel(branch, sharedCount)}
                   </span>
                 </th>
@@ -195,7 +195,7 @@ function FamilyMatrix({ family }: { family: Family }) {
               // A 3% wash separates the rows without a rule per question: the
               // matrix already carries one line under its header.
               <tr key={row.code} className="align-top even:bg-foreground/[0.03]">
-                <th scope="row" className="py-2.5 pr-4 text-left text-[14px] font-normal leading-snug text-muted-foreground">
+                <th scope="row" className="py-2.5 pr-4 text-left text-[0.875rem] font-normal leading-snug text-muted-foreground">
                   {toSentenceCase(row.text)}
                 </th>
                 {family.branches.map((branch) => {

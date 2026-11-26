@@ -1,9 +1,12 @@
+from io import StringIO
+
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
-from .models import Publication
+from .models import Publication, SitePage
 
 User = get_user_model()
 
@@ -95,3 +98,79 @@ class PublicationAPITests(APITestCase):
             'file': SimpleUploadedFile('a.jpg', b'x'),
         }, format='multipart')
         self.assertEqual(res.status_code, 403)
+
+
+class SiteContentAPITests(APITestCase):
+    def setUp(self):
+        call_command('seed_site_pages', stdout=StringIO())
+        self.admin = make_user('admin@example.com', 'ADMIN')
+        self.viewer = make_user('viewer@example.com', 'VIEWER')
+
+    def test_seeded_pages_are_public_with_schema(self):
+        res = self.client.get('/v1/site-content/')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data[0]['key'], 'beranda')
+        res = self.client.get('/v1/site-content/beranda/')
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.data['schema'])
+        self.assertTrue(res.data['content']['hero_title'])
+        self.assertEqual(self.client.get('/v1/site-content/nope/').status_code, 404)
+
+    def test_admin_edits_and_assets_round_trip(self):
+        self.client.force_authenticate(self.admin)
+        res = self.client.patch('/v1/site-content/beranda/', {'content': {
+            'hero_title': 'Halo',
+            'faq_image': {'src': 'http://testserver/media/publikasi/uploads/f.jpg', 'alt': 'f'},
+        }}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+        page = SitePage.objects.get(key='beranda')
+        self.assertEqual(page.content['faq_image']['src'], 'publikasi/uploads/f.jpg')
+        self.assertTrue(page.content['faq_items'])  # untouched fields stay
+        self.assertEqual(page.updated_by, self.admin)
+
+        self.client.force_authenticate(None)
+        res = self.client.get('/v1/site-content/beranda/')
+        self.assertEqual(res.data['content']['faq_image']['src'], 'http://testserver/media/publikasi/uploads/f.jpg')
+        self.assertEqual(res.data['content']['hero_title'], 'Halo')
+
+    def test_content_is_validated_against_schema(self):
+        self.client.force_authenticate(self.admin)
+        bad = [
+            {'nope': 'x'},
+            {'hero_title': 5},
+            {'faq_image': {'src': '', 'alt': 'x'}},
+            {'faq_items': [{'question': 'q', 'answer': 3}]},
+        ]
+        for content in bad:
+            res = self.client.patch('/v1/site-content/beranda/', {'content': content}, format='json')
+            self.assertEqual(res.status_code, 400, content)
+        res = self.client.patch('/v1/site-content/tentang-ommha/', {'content': {
+            'body': [{'type': 'mystery'}],
+        }}, format='json')
+        self.assertEqual(res.status_code, 400)
+        res = self.client.patch('/v1/site-content/tentang-ommha/', {'content': {
+            'cover': {'src': '', 'alt': ''},  # optional image
+        }}, format='json')
+        self.assertEqual(res.status_code, 200, res.data)
+
+    def test_schema_is_read_only(self):
+        self.client.force_authenticate(self.admin)
+        self.client.patch('/v1/site-content/situs/', {'schema': [], 'label': 'x'}, format='json')
+        page = SitePage.objects.get(key='situs')
+        self.assertTrue(page.schema)
+        self.assertNotEqual(page.label, 'x')
+
+    def test_reseed_keeps_edits(self):
+        SitePage.objects.filter(key='situs').update(content={'footer_tagline': 'Edited'})
+        call_command('seed_site_pages', stdout=StringIO())
+        content = SitePage.objects.get(key='situs').content
+        self.assertEqual(content['footer_tagline'], 'Edited')
+        self.assertIn('partners', content)
+
+    def test_non_admin_cannot_write(self):
+        res = self.client.patch('/v1/site-content/beranda/', {'content': {'hero_title': 'x'}}, format='json')
+        self.assertIn(res.status_code, (401, 403))
+        self.client.force_authenticate(self.viewer)
+        res = self.client.patch('/v1/site-content/beranda/', {'content': {'hero_title': 'x'}}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertNotEqual(SitePage.objects.get(key='beranda').content['hero_title'], 'x')

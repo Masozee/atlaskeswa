@@ -30,6 +30,7 @@ import { ServiceSummary } from '@/components/service-summary-table';
 import { LocationReportDownloads } from '@/components/location-report-downloads';
 import { buildLocationReport } from '@/lib/location-report';
 import { toSentenceCase } from '@/lib/utils/text';
+import { useAuth } from '@/hooks/use-auth';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 
@@ -82,7 +83,7 @@ function Field({
 }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
       <dd className="text-base mt-1 break-words">{value || EMPTY}</dd>
     </div>
   );
@@ -91,7 +92,7 @@ function Field({
 function Breadcrumb({ location }: { location: SurveyLocationDetail }) {
   const title = location.service_name ?? location.name ?? 'Lokasi';
   return (
-    <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+    <nav aria-label="Breadcrumb" className="text-[0.8125rem] text-muted-foreground">
       <ol className="flex flex-wrap items-center gap-1.5">
         <li>
           <Link
@@ -122,7 +123,7 @@ function Breadcrumb({ location }: { location: SurveyLocationDetail }) {
  * title now reads the same either way, and a photo becomes its own chapter
  * below at full quality instead of sitting under a scrim.
  */
-function Masthead({ location }: { location: SurveyLocationDetail }) {
+function Masthead({ location, signedIn }: { location: SurveyLocationDetail; signedIn: boolean }) {
   const title = location.service_name ?? location.name ?? 'Tanpa nama';
   const photos = location.photos.filter((photo) => photo.image_url);
   // Q4 is multi-select, so a place can wear more than one type.
@@ -151,7 +152,7 @@ function Masthead({ location }: { location: SurveyLocationDetail }) {
             </div>
           )}
 
-          <h1 className="mt-3 text-[34px] sm:text-[42px] font-semibold tracking-tight leading-[1.08]">
+          <h1 className="mt-3 text-[2.125rem] sm:text-[2.625rem] font-semibold tracking-tight leading-[1.08]">
             {title}
           </h1>
 
@@ -169,7 +170,7 @@ function Masthead({ location }: { location: SurveyLocationDetail }) {
           )}
 
           <div className="mt-6">
-            <LocationReportDownloads location={location} />
+            <LocationReportDownloads location={location} xlsx={signedIn} />
           </div>
         </div>
 
@@ -202,7 +203,7 @@ function PhotoMedia({ photos }: { photos: SurveyLocationPhoto[] }) {
           />
         </div>
         {only.caption && (
-          <figcaption className="mt-2 text-[13px] text-muted-foreground leading-snug">
+          <figcaption className="mt-2 text-[0.8125rem] text-muted-foreground leading-snug">
             {only.caption}
           </figcaption>
         )}
@@ -228,7 +229,7 @@ function PhotoMedia({ photos }: { photos: SurveyLocationPhoto[] }) {
                   className="object-cover"
                 />
               </div>
-              <figcaption className="mt-2 text-[13px] text-muted-foreground leading-snug">
+              <figcaption className="mt-2 text-[0.8125rem] text-muted-foreground leading-snug">
                 {photo.caption || `Foto ${index + 1} dari ${photos.length}`}
               </figcaption>
             </figure>
@@ -300,13 +301,13 @@ function ServiceChapter({ location }: { location: SurveyLocationDetail }) {
       <div className="space-y-10">
         {branches.map((branch) => (
           <div key={branch.code} className="grid grid-cols-[3rem_minmax(0,1fr)] sm:grid-cols-[5rem_minmax(0,1fr)]">
-            <span className="text-[15px] font-medium tabular-nums">{branch.code}</span>
+            <span className="text-[0.9375rem] font-medium tabular-nums">{branch.code}</span>
             <div>
-              <p className="text-[15px] font-medium">{branch.name}</p>
+              <p className="text-[0.9375rem] font-medium">{branch.name}</p>
               {branch.children.length > 0 && (
                 <ul className="mt-1.5 space-y-1 pl-4 list-disc marker:text-muted-foreground">
                   {branch.children.map((child) => (
-                    <li key={child.code} className="text-[15px] text-foreground/80">
+                    <li key={child.code} className="text-[0.9375rem] text-foreground/80">
                       <span className="font-medium tabular-nums text-foreground">{child.code}</span>{' '}
                       {child.name}
                     </li>
@@ -361,9 +362,12 @@ function NotFoundState() {
 export default function LocationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const numericId = Number.parseInt(id, 10);
+  // The per-branch detail and the XLSX export are for the team, not the public.
+  const { isAuthenticated } = useAuth();
   const { data: location, isLoading, isError } = useSurveyLocation(
     Number.isFinite(numericId) ? numericId : undefined
   );
+  const showDetail = isAuthenticated && (location?.service_details?.length ?? 0) > 0;
 
   return (
     <div className="font-geist min-h-screen bg-background">
@@ -376,7 +380,7 @@ export default function LocationDetailPage({ params }: { params: Promise<{ id: s
         <NotFoundState />
       ) : (
         <main className={cn(PUBLIC_CONTAINER, 'pb-24')}>
-          <Masthead location={location} />
+          <Masthead location={location} signedIn={isAuthenticated} />
 
           {/* The one rule on the page: it divides the masthead from the record. */}
           <div className="border-t" />
@@ -385,14 +389,19 @@ export default function LocationDetailPage({ params }: { params: Promise<{ id: s
             {/* The record and its per-branch detail are two readings of the
                 same survey, so they share one surface rather than stacking. */}
             <Tabs defaultValue="profil">
-              <TabsList>
-                <TabsTrigger value="profil">Profil</TabsTrigger>
-                {location.service_details?.length > 0 && (
+              {/* A lone "Profil" tab switches to nothing, so the bar only
+                  appears when there is a second tab to switch to. */}
+              {showDetail && (
+                <TabsList>
+                  <TabsTrigger value="profil">Profil</TabsTrigger>
                   <TabsTrigger value="rincian">Rincian layanan</TabsTrigger>
-                )}
-              </TabsList>
+                </TabsList>
+              )}
 
-              <TabsContent value="profil" className="pt-6 space-y-10 lg:space-y-12">
+              <TabsContent
+                value="profil"
+                className={cn('space-y-10 lg:space-y-12', showDetail && 'pt-6')}
+              >
                 <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
                   <Field
                     label="Bidang utama"
@@ -410,7 +419,7 @@ export default function LocationDetailPage({ params }: { params: Promise<{ id: s
                 <ServiceChapter location={location} />
               </TabsContent>
 
-              {location.service_details?.length > 0 && (
+              {showDetail && (
                 <TabsContent value="rincian" className="pt-6">
                   <ServiceDetailMatrix details={location.service_details} />
                 </TabsContent>

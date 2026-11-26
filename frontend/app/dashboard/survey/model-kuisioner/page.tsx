@@ -354,8 +354,8 @@ function ChoicesPanel({ questionId, allQuestions = [] }: { questionId: number; a
                       <Input value={editForm.label} onChange={(e) => setEditForm((f) => ({ ...f, label: e.target.value }))} className="h-7 text-xs p-1" />
                       <div className="flex items-center gap-2 mt-1">
                         <Checkbox id={`edit-other-${c.id}`} checked={editForm.has_other_input} onCheckedChange={(checked) => setEditForm((f) => ({ ...f, has_other_input: !!checked }))} className="h-3.5 w-3.5" />
-                        <label htmlFor={`edit-other-${c.id}`} className="text-[10px] text-muted-foreground cursor-pointer">+ Input</label>
-                        {editForm.has_other_input && <Input value={editForm.other_input_label} onChange={(e) => setEditForm((f) => ({ ...f, other_input_label: e.target.value }))} placeholder="Label" className="h-6 text-[10px] p-1 flex-1" />}
+                        <label htmlFor={`edit-other-${c.id}`} className="text-[0.625rem] text-muted-foreground cursor-pointer">+ Input</label>
+                        {editForm.has_other_input && <Input value={editForm.other_input_label} onChange={(e) => setEditForm((f) => ({ ...f, other_input_label: e.target.value }))} placeholder="Label" className="h-6 text-[0.625rem] p-1 flex-1" />}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -389,7 +389,7 @@ function ChoicesPanel({ questionId, allQuestions = [] }: { questionId: number; a
                   <TableRow key={c.id}>
                     <TableCell className="text-center text-sm text-muted-foreground">{c.order}</TableCell>
                     <TableCell><span className="font-mono text-sm font-medium">{c.value}</span></TableCell>
-                    <TableCell><div className="text-sm whitespace-normal break-words">{c.label}{c.has_other_input && <Badge variant="outline" className="text-[10px] ml-1.5 align-middle">+ Input{c.other_input_label ? `: ${c.other_input_label}` : ''}</Badge>}</div></TableCell>
+                    <TableCell><div className="text-sm whitespace-normal break-words">{c.label}{c.has_other_input && <Badge variant="outline" className="text-[0.625rem] ml-1.5 align-middle">+ Input{c.other_input_label ? `: ${c.other_input_label}` : ''}</Badge>}</div></TableCell>
                     <TableCell>{c.cabang_mtc ? <span className="text-xs">{c.cabang_mtc}</span> : <span className="text-xs text-muted-foreground">-</span>}</TableCell>
                     <TableCell>{c.kode_desde_ltc ? <span className="font-mono text-xs">{c.kode_desde_ltc}</span> : <span className="text-xs text-muted-foreground">-</span>}</TableCell>
                     <TableCell>
@@ -493,7 +493,7 @@ function QuestionDialog({ open, onOpenChange, editTarget, onSubmit, isPending, a
               <div className="space-y-2"><Label htmlFor="q-order">Urutan</Label><Input id="q-order" type="number" value={form.order} onChange={(e) => setForm((f) => ({ ...f, order: parseInt(e.target.value) || 1 }))} /></div>
             </div>
             <div className="space-y-2"><Label htmlFor="q-text">Teks Pertanyaan *</Label><Textarea id="q-text" value={form.question_text} onChange={(e) => setForm((f) => ({ ...f, question_text: e.target.value }))} placeholder="Teks pertanyaan lengkap" rows={3} required /></div>
-            <div className="space-y-2"><Label htmlFor="q-intro">Teks Pengantar</Label><Textarea id="q-intro" value={form.introduction_text} onChange={(e) => setForm((f) => ({ ...f, introduction_text: e.target.value }))} placeholder="Teks kontekstual yang ditampilkan di atas pertanyaan ini" rows={3} /><p className="text-[10px] text-muted-foreground">Teks ini akan muncul sebagai kotak kuning sebelum pertanyaan.</p></div>
+            <div className="space-y-2"><Label htmlFor="q-intro">Teks Pengantar</Label><Textarea id="q-intro" value={form.introduction_text} onChange={(e) => setForm((f) => ({ ...f, introduction_text: e.target.value }))} placeholder="Teks kontekstual yang ditampilkan di atas pertanyaan ini" rows={3} /><p className="text-[0.625rem] text-muted-foreground">Teks ini akan muncul sebagai kotak kuning sebelum pertanyaan.</p></div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="q-type">Tipe Jawaban *</Label>
@@ -526,7 +526,7 @@ function QuestionDialog({ open, onOpenChange, editTarget, onSubmit, isPending, a
                     <option key={q.id} value={q.code}>{q.code} — {q.question_text.slice(0, 35)}{q.question_text.length > 35 ? '...' : ''}</option>
                   ))}
                 </select>
-                <p className="text-[10px] text-muted-foreground">Default untuk semua jawaban. Bisa di-override per pilihan.</p>
+                <p className="text-[0.625rem] text-muted-foreground">Default untuk semua jawaban. Bisa di-override per pilihan.</p>
               </div>
             </div>
           </form>
@@ -928,7 +928,7 @@ function QuestionDrawer({ question, open, onOpenChange, onSave, allQuestions = [
                 <p className="text-xs text-muted-foreground mb-3">Teks pertanyaan dan keterangan untuk enumerator.</p>
                 <div className="space-y-3">
                   <div className="space-y-2"><Label className="text-xs">Teks Pertanyaan *</Label><Textarea value={form.question_text} onChange={(e) => setForm((f) => ({ ...f, question_text: e.target.value }))} rows={3} /></div>
-                  <div className="space-y-2"><Label className="text-xs">Teks Pengantar</Label><Textarea value={form.introduction_text} onChange={(e) => setForm((f) => ({ ...f, introduction_text: e.target.value }))} rows={3} placeholder="Teks kontekstual yang ditampilkan di atas pertanyaan ini" /><p className="text-[10px] text-muted-foreground">Teks ini akan muncul sebagai kotak kuning sebelum pertanyaan.</p></div>
+                  <div className="space-y-2"><Label className="text-xs">Teks Pengantar</Label><Textarea value={form.introduction_text} onChange={(e) => setForm((f) => ({ ...f, introduction_text: e.target.value }))} rows={3} placeholder="Teks kontekstual yang ditampilkan di atas pertanyaan ini" /><p className="text-[0.625rem] text-muted-foreground">Teks ini akan muncul sebagai kotak kuning sebelum pertanyaan.</p></div>
                   <div className="space-y-2"><Label className="text-xs">Keterangan</Label><Textarea value={form.keterangan} onChange={(e) => setForm((f) => ({ ...f, keterangan: e.target.value }))} rows={2} placeholder="Petunjuk pengisian untuk enumerator" /></div>
                   <div className="flex items-center gap-2">
                     <Checkbox id="drawer-required" checked={form.is_required} onCheckedChange={(v) => setForm((f) => ({ ...f, is_required: !!v }))} />

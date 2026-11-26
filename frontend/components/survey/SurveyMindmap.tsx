@@ -37,14 +37,14 @@ function QuestionNode({ data }: NodeProps) {
   };
   return (
     <div
-      className="rounded-lg px-3 py-2 shadow-sm min-w-[140px] max-w-[200px] text-white text-[10px] font-semibold leading-tight cursor-pointer hover:brightness-110 transition-all"
+      className="rounded-lg px-3 py-2 shadow-sm min-w-[140px] max-w-[200px] text-white text-[0.625rem] font-semibold leading-tight cursor-pointer hover:brightness-110 transition-all"
       style={{ backgroundColor: d.color }}
     >
       <Handle type="target" position={Position.Left} className="!bg-white/60 !w-2.5 !h-2.5" />
       <p className="text-xs font-bold">{d.code}</p>
       <p className="font-normal opacity-90 mt-0.5 line-clamp-2">{d.label}</p>
       {d.hasCondition && (
-        <span className="text-[9px] opacity-70 mt-0.5 inline-block">Kondisional</span>
+        <span className="text-[0.5625rem] opacity-70 mt-0.5 inline-block">Kondisional</span>
       )}
       <Handle type="source" position={Position.Right} className="!bg-white/60 !w-2.5 !h-2.5" />
     </div>
@@ -307,7 +307,7 @@ function QuestionPopup({ question, position, onClose, onEditQuestion, onEditChoi
           <p className="font-mono text-sm font-bold text-primary">{question.code}</p>
           <p className="text-xs text-foreground leading-snug mt-0.5">{question.question_text}</p>
           {question.show_condition && (
-            <Badge variant="outline" className="text-[9px] font-mono mt-1">
+            <Badge variant="outline" className="text-[0.5625rem] font-mono mt-1">
               if {question.show_condition.question_code} {question.show_condition.operator} [{Array.isArray(question.show_condition.value) ? question.show_condition.value.join(', ') : question.show_condition.value}]
             </Badge>
           )}
@@ -316,7 +316,7 @@ function QuestionPopup({ question, position, onClose, onEditQuestion, onEditChoi
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-[10px] shrink-0"
+            className="h-6 px-2 text-[0.625rem] shrink-0"
             onClick={() => { onEditQuestion(question); onClose(); }}
           >
             Edit
@@ -337,7 +337,7 @@ function QuestionPopup({ question, position, onClose, onEditQuestion, onEditChoi
               >
                 <span className="text-xs leading-tight flex-1">{choice.label}</span>
                 {choice.next_question_code && (
-                  <Badge variant="outline" className="font-mono text-[9px] shrink-0 text-primary border-primary">
+                  <Badge variant="outline" className="font-mono text-[0.5625rem] shrink-0 text-primary border-primary">
                     → {choice.next_question_code}
                   </Badge>
                 )}
@@ -347,7 +347,7 @@ function QuestionPopup({ question, position, onClose, onEditQuestion, onEditChoi
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 w-full text-[10px] text-muted-foreground"
+              className="h-6 w-full text-[0.625rem] text-muted-foreground"
               onClick={() => { onAddChoice(question.id); onClose(); }}
             >
               + Tambah pilihan
@@ -473,13 +473,13 @@ export function SurveyMindmap({ template, onEditQuestion, onEditChoice, onAddCho
                   className="flex items-center gap-2 rounded-md border px-2.5 py-2 cursor-pointer hover:bg-muted/50"
                   onClick={() => { onEditSection(section); setShowSections(false); }}
                 >
-                  <Badge variant="secondary" className="font-mono text-[10px] shrink-0">{section.code}</Badge>
+                  <Badge variant="secondary" className="font-mono text-[0.625rem] shrink-0">{section.code}</Badge>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate">{section.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{qCount} pertanyaan</p>
+                    <p className="text-[0.625rem] text-muted-foreground">{qCount} pertanyaan</p>
                   </div>
                   {section.show_condition && (
-                    <Badge variant="outline" className="text-[9px] font-mono shrink-0">
+                    <Badge variant="outline" className="text-[0.5625rem] font-mono shrink-0">
                       if {section.show_condition.question_code}
                     </Badge>
                   )}

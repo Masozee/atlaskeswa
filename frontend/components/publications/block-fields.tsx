@@ -67,7 +67,7 @@ export function emptyBlock(type: BlockType): Block {
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-[13px] text-muted-foreground font-normal">{label}</Label>
+      <Label className="text-[0.8125rem] text-muted-foreground font-normal">{label}</Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>

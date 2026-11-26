@@ -10,18 +10,29 @@ class UserSerializer(serializers.ModelSerializer):
 
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     full_name = serializers.SerializerMethodField()
+    temp_access = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'email', 'username', 'first_name', 'last_name', 'full_name',
             'role', 'role_display', 'phone_number', 'organization', 'avatar',
-            'is_active', 'is_staff', 'created_at', 'updated_at'
+            'is_active', 'is_staff', 'created_at', 'updated_at', 'temp_access',
         ]
         read_only_fields = ['id', 'username', 'created_at', 'updated_at']
 
     def get_full_name(self, obj):
         return obj.get_full_name() or obj.email
+
+    def get_temp_access(self, obj):
+        """For TEMP_EDITOR accounts: the one survey they may edit and until when."""
+        if obj.role != 'TEMP_EDITOR':
+            return None
+        from apps.accounts.authentication import get_temp_access
+        access = get_temp_access(obj)
+        if access is None:
+            return None
+        return {'survey_id': access.response_id, 'expires_at': access.expires_at}
 
 
 class UserCreateSerializer(serializers.ModelSerializer):

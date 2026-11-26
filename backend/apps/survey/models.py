@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
 
@@ -973,3 +974,58 @@ class SurveyPhoto(models.Model):
 
     def __str__(self):
         return f"Photo for Survey #{self.survey_id} - {self.caption[:30] or 'No caption'}"
+
+
+class TemporaryEditorAccess(models.Model):
+    """
+    A throwaway login that may edit exactly one survey response for a short time.
+
+    An admin generates it from the survey detail page: the account is
+    ``<response id>@atlaskeswa.id`` with role TEMP_EDITOR and a random password.
+    ``ScopedJWTAuthentication`` rejects the account once ``expires_at`` passes
+    and confines it to the endpoints the edit page needs for this response.
+    """
+
+    DEFAULT_LIFETIME_DAYS = 2
+    EMAIL_DOMAIN = 'atlaskeswa.id'
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='temp_survey_access',
+    )
+    response = models.ForeignKey(
+        DynamicSurveyResponse,
+        on_delete=models.CASCADE,
+        related_name='temp_editor_accesses',
+    )
+    expires_at = models.DateTimeField(db_index=True)
+    # Tokens issued before this moment are rejected, so generating a new
+    # password (or revoking) ends every open session at once instead of
+    # leaving access tokens alive until they expire.
+    sessions_valid_after = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'survey_temporary_editor_access'
+        verbose_name = 'Temporary Editor Access'
+        verbose_name_plural = 'Temporary Editor Accesses'
+
+    def __str__(self):
+        return f"{self.user.email} → Survey #{self.response_id} (until {self.expires_at:%d-%m-%Y %H:%M})"
+
+    @property
+    def is_active(self):
+        return self.user.is_active and self.expires_at > timezone.now()
+
+    @classmethod
+    def email_for(cls, response_id):
+        return f"{response_id}@{cls.EMAIL_DOMAIN}"

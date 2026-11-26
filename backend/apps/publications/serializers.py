@@ -56,6 +56,22 @@ def _map_body_assets(body, fn):
     ]
 
 
+def check_blocks(value, label='Isi'):
+    """Raise ValidationError unless `value` is a list of well-formed content blocks."""
+    if not isinstance(value, list):
+        raise serializers.ValidationError(f'{label} harus berupa daftar blok.')
+    for index, block in enumerate(value, start=1):
+        if not isinstance(block, dict) or block.get('type') not in BLOCK_TYPES:
+            raise serializers.ValidationError(f'{label}, blok #{index}: jenis blok tidak dikenal.')
+        missing = [key for key in BLOCK_TYPES[block['type']] if key not in block]
+        if missing:
+            raise serializers.ValidationError(
+                f'{label}, blok #{index} ({block["type"]}): kolom {", ".join(missing)} wajib diisi.'
+            )
+        if block['type'] == 'diagram' and block['diagram'] not in DIAGRAMS:
+            raise serializers.ValidationError(f'{label}, blok #{index}: diagram tidak dikenal.')
+
+
 class PublicationSerializer(serializers.ModelSerializer):
     type_label = serializers.CharField(source='get_type_display', read_only=True)
     status_label = serializers.CharField(source='get_status_display', read_only=True)
@@ -105,18 +121,7 @@ class PublicationSerializer(serializers.ModelSerializer):
         return unresolve_asset(value)
 
     def validate_body(self, value):
-        if not isinstance(value, list):
-            raise serializers.ValidationError('Isi harus berupa daftar blok.')
-        for index, block in enumerate(value, start=1):
-            if not isinstance(block, dict) or block.get('type') not in BLOCK_TYPES:
-                raise serializers.ValidationError(f'Blok #{index}: jenis blok tidak dikenal.')
-            missing = [key for key in BLOCK_TYPES[block['type']] if key not in block]
-            if missing:
-                raise serializers.ValidationError(
-                    f'Blok #{index} ({block["type"]}): kolom {", ".join(missing)} wajib diisi.'
-                )
-            if block['type'] == 'diagram' and block['diagram'] not in DIAGRAMS:
-                raise serializers.ValidationError(f'Blok #{index}: diagram tidak dikenal.')
+        check_blocks(value)
         return _map_body_assets(value, unresolve_asset)
 
     def validate(self, attrs):

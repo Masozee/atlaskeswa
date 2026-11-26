@@ -5,6 +5,8 @@ from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnl
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Count, Q
 from django.utils import timezone
+from apps.logs.mixins import AuditLogMixin, snapshot
+from apps.logs.models import ActivityLog
 from .models import HelpCategory, HelpArticle, FAQ, SupportTicket, SupportTicketReply
 from .serializers import (
     HelpCategorySerializer, HelpArticleSerializer, HelpArticleListSerializer,
@@ -42,7 +44,7 @@ class HelpCategoryViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
-class HelpArticleViewSet(viewsets.ModelViewSet):
+class HelpArticleViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     API endpoint for help articles
     """
@@ -97,7 +99,7 @@ class FAQViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
-class SupportTicketViewSet(viewsets.ModelViewSet):
+class SupportTicketViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     API endpoint for support tickets
     """
@@ -131,6 +133,7 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         """Set the user when creating a ticket"""
         serializer.save(user=self.request.user)
+        self.audit_created(serializer.instance)
 
     @action(detail=True, methods=['post'])
     def add_reply(self, request, pk=None):
@@ -151,6 +154,12 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
             is_staff_reply=request.user.is_staff or request.user.role in ['admin', 'data_manager']
         )
         
+        self.audit(
+            ActivityLog.Action.CREATE,
+            f'Replied to support ticket #{ticket.pk}: {ticket.subject}',
+            obj=reply,
+            metadata={'ticket_id': ticket.pk, 'is_staff_reply': reply.is_staff_reply},
+        )
         serializer = SupportTicketReplySerializer(reply)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -158,9 +167,11 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
     def close(self, request, pk=None):
         """Close a ticket"""
         ticket = self.get_object()
+        before = snapshot(ticket)
         ticket.status = 'closed'
         ticket.resolved_at = timezone.now()
         ticket.save()
+        self.audit_updated(ticket, before, description=f'Closed support ticket #{ticket.pk}: {ticket.subject}')
         
         serializer = self.get_serializer(ticket)
         return Response(serializer.data)
@@ -169,9 +180,11 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
     def reopen(self, request, pk=None):
         """Reopen a closed ticket"""
         ticket = self.get_object()
+        before = snapshot(ticket)
         ticket.status = 'open'
         ticket.resolved_at = None
         ticket.save()
+        self.audit_updated(ticket, before, description=f'Reopened support ticket #{ticket.pk}: {ticket.subject}')
         
         serializer = self.get_serializer(ticket)
         return Response(serializer.data)

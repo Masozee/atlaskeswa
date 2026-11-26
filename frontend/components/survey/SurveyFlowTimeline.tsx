@@ -174,7 +174,7 @@ function QuestionChip({
 }) {
   return (
     <div
-      className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white leading-none select-none"
+      className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[0.625rem] font-semibold text-white leading-none select-none"
       style={{ backgroundColor: isCross ? '#94A3B8' : color }}
       title={hasCondition ? 'Pertanyaan kondisional' : undefined}
     >
@@ -189,11 +189,11 @@ function Arrow({ label }: { label?: string }) {
     <div className="flex flex-col items-center justify-center mx-0.5 text-muted-foreground">
       {label ? (
         <div className="flex flex-col items-center gap-0 leading-none">
-          <span className="text-[8px] text-muted-foreground whitespace-nowrap max-w-[80px] truncate text-center">{label}</span>
-          <span className="text-[10px]">→</span>
+          <span className="text-[0.5rem] text-muted-foreground whitespace-nowrap max-w-[80px] truncate text-center">{label}</span>
+          <span className="text-[0.625rem]">→</span>
         </div>
       ) : (
-        <span className="text-[11px]">→</span>
+        <span className="text-[0.6875rem]">→</span>
       )}
     </div>
   );
@@ -211,7 +211,7 @@ function InlineCrossRow({ cross }: { cross: InlineCrossFlow }) {
     <div className="flex items-start gap-1.5 mt-1 ml-4 pl-3 border-l-2 border-dashed" style={{ borderColor: cross.targetSectionColor }}>
       {/* Label */}
       <div
-        className="shrink-0 rounded px-1.5 py-0.5 text-white text-[9px] font-bold leading-none self-center whitespace-nowrap"
+        className="shrink-0 rounded px-1.5 py-0.5 text-white text-[0.5625rem] font-bold leading-none self-center whitespace-nowrap"
         style={{ backgroundColor: cross.targetSectionColor }}
       >
         {cross.targetSectionCode}
@@ -219,7 +219,7 @@ function InlineCrossRow({ cross }: { cross: InlineCrossFlow }) {
 
       {/* cabang_mtc label if any */}
       {cross.cabangMtc && (
-        <span className="text-[8px] text-muted-foreground self-center whitespace-nowrap max-w-[120px] truncate font-mono" title={cross.cabangMtc}>
+        <span className="text-[0.5rem] text-muted-foreground self-center whitespace-nowrap max-w-[120px] truncate font-mono" title={cross.cabangMtc}>
           [{cross.cabangMtc}]
         </span>
       )}
@@ -229,7 +229,7 @@ function InlineCrossRow({ cross }: { cross: InlineCrossFlow }) {
         {displayed.map((code, i) => (
           <div key={`${code}-${i}`} className="flex items-center">
             {code === '…' ? (
-              <span className="text-[10px] text-muted-foreground mx-1">…</span>
+              <span className="text-[0.625rem] text-muted-foreground mx-1">…</span>
             ) : (
               <QuestionChip code={code} hasCondition={false} color={cross.targetSectionColor} />
             )}
@@ -253,7 +253,7 @@ export function SurveyFlowTimeline({ template }: SurveyFlowTimelineProps) {
   return (
     <div className="flex flex-1 flex-col overflow-auto p-4 gap-0 bg-white">
       {/* Legend */}
-      <div className="flex items-center gap-4 mb-4 text-[10px] text-muted-foreground flex-wrap">
+      <div className="flex items-center gap-4 mb-4 text-[0.625rem] text-muted-foreground flex-wrap">
         <span className="font-semibold text-foreground text-xs">Alur Pertanyaan</span>
         <span className="flex items-center gap-1">
           <span className="inline-block w-2 h-2 rounded-sm bg-primary" /> pertanyaan
@@ -272,15 +272,15 @@ export function SurveyFlowTimeline({ template }: SurveyFlowTimelineProps) {
           <div className="flex items-start gap-3 py-2 min-w-0">
             {/* Section label */}
             <div
-              className="shrink-0 w-32 rounded-md px-2 py-1.5 text-white text-[10px] font-bold text-center leading-tight self-start"
+              className="shrink-0 w-32 rounded-md px-2 py-1.5 text-white text-[0.625rem] font-bold text-center leading-tight self-start"
               style={{ backgroundColor: sf.color }}
             >
               <div>{sf.section.code}</div>
               {sf.section.name && (
-                <div className="font-normal opacity-80 text-[9px] truncate mt-0.5">{sf.section.name}</div>
+                <div className="font-normal opacity-80 text-[0.5625rem] truncate mt-0.5">{sf.section.name}</div>
               )}
               {sf.section.show_condition && (
-                <div className="text-[8px] opacity-70 mt-0.5">
+                <div className="text-[0.5rem] opacity-70 mt-0.5">
                   if {sf.section.show_condition.question_code}
                 </div>
               )}
@@ -291,7 +291,7 @@ export function SurveyFlowTimeline({ template }: SurveyFlowTimelineProps) {
               {/* Main flow row */}
               <div className="flex items-center flex-wrap gap-y-1">
                 {sf.steps.length === 0 ? (
-                  <span className="text-[10px] text-muted-foreground italic">kosong</span>
+                  <span className="text-[0.625rem] text-muted-foreground italic">kosong</span>
                 ) : (
                   sf.steps.map((step, sIdx) => (
                     <div key={step.code} className="flex items-center">
@@ -303,7 +303,7 @@ export function SurveyFlowTimeline({ template }: SurveyFlowTimelineProps) {
 
                       {/* Inline branch label: A / B */}
                       {step.inSectionBranches.length > 1 && (
-                        <span className="text-[9px] text-muted-foreground mx-0.5 font-mono">
+                        <span className="text-[0.5625rem] text-muted-foreground mx-0.5 font-mono">
                           ({step.inSectionBranches.join(' / ')})
                         </span>
                       )}
@@ -321,7 +321,7 @@ export function SurveyFlowTimeline({ template }: SurveyFlowTimelineProps) {
               {sf.steps.map((step) =>
                 step.inlineCross.length > 0 ? (
                   <div key={`cross-${step.code}`} className="flex flex-col gap-0.5 ml-2">
-                    <div className="flex items-center gap-1 text-[8px] text-muted-foreground">
+                    <div className="flex items-center gap-1 text-[0.5rem] text-muted-foreground">
                       <span className="font-mono font-bold">{step.code}</span>
                       <span>↓ detail inline ({step.inlineCross.length} konteks)</span>
                     </div>
@@ -339,7 +339,7 @@ export function SurveyFlowTimeline({ template }: SurveyFlowTimelineProps) {
             <div className="flex items-center gap-3 pl-[140px] pb-1">
               <div className="flex items-center gap-1 text-muted-foreground">
                 <div className="w-px h-4 bg-border mx-1" />
-                <span className="text-[9px] font-medium text-muted-foreground tracking-wide">
+                <span className="text-[0.5625rem] font-medium text-muted-foreground tracking-wide">
                   ↓ Selanjutnya
                 </span>
               </div>

@@ -63,3 +63,36 @@ class Publication(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SitePage(models.Model):
+    """
+    One fixed public page (landing, about, contact, the OMMHA explainers, and
+    the site-wide footer and partners), edited from the dashboard.
+
+    `schema` describes the editor form, like a survey template: a list of
+    sections, each with typed fields (text, textarea, paragraphs, image, list,
+    blocks). `content` holds the value of every field, keyed by field name.
+    Any `src` or `*_src` key inside `content` is an asset path, resolved like
+    publication assets. Pages are seeded by `seed_site_pages`; the dashboard
+    edits content only, never the schema.
+    """
+
+    key = models.SlugField(max_length=100, unique=True)
+    label = models.CharField(max_length=255)
+    description = models.CharField(max_length=500, blank=True)
+    path = models.CharField(max_length=255, help_text='Alamat publik halaman ini.')
+    order = models.PositiveIntegerField(default=0)
+    schema = models.JSONField(default=list, blank=True)
+    content = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='site_pages_updated',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', 'key']
+
+    def __str__(self):
+        return self.label

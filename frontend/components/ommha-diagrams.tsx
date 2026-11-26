@@ -17,7 +17,7 @@ function Arrow({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center gap-1 py-2 text-muted-foreground" aria-hidden>
       <HugeiconsIcon icon={ArrowDown01Icon} size={22} />
-      {label && <span className="text-[11px] font-semibold tracking-wider">{label}</span>}
+      {label && <span className="text-[0.6875rem] font-semibold tracking-wider">{label}</span>}
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function DesdeAdaptationDiagram() {
     <div className="mx-auto max-w-xl text-center">
       <div className={cn('rounded-lg px-5 py-4', DARK)}>
         <p className="text-lg font-semibold tracking-tight">6 Kode DESDE-LTC</p>
-        <p className="mt-1 text-[15px] text-white/90">(R), (D), (O), (A), (I), dan (S)</p>
+        <p className="mt-1 text-[0.9375rem] text-white/90">(R), (D), (O), (A), (I), dan (S)</p>
       </div>
 
       <Arrow label="ADAPTASI" />
@@ -132,7 +132,7 @@ function Leaves({ nodes }: { nodes: Node[] }) {
     return (
       <ul className="space-y-1 border-l border-border pl-3 leading-snug">
         {nodes.map((node) => (
-          <li key={node.label} className="text-[13px] text-foreground/75">
+          <li key={node.label} className="text-[0.8125rem] text-foreground/75">
             {node.label}
           </li>
         ))}
@@ -146,17 +146,17 @@ function Leaves({ nodes }: { nodes: Node[] }) {
         <li key={node.label}>
           {node.children ? (
             <>
-              <p className="text-[13px] font-medium text-foreground">{node.label}</p>
+              <p className="text-[0.8125rem] font-medium text-foreground">{node.label}</p>
               <ul className="mt-1 mb-2 space-y-1 border-l border-border pl-3">
                 {node.children.map((child) => (
-                  <li key={child.label} className="text-[13px] leading-snug text-foreground/75">
+                  <li key={child.label} className="text-[0.8125rem] leading-snug text-foreground/75">
                     {child.label}
                   </li>
                 ))}
               </ul>
             </>
           ) : (
-            <span className="text-[13px] leading-snug text-foreground/75">{node.label}</span>
+            <span className="text-[0.8125rem] leading-snug text-foreground/75">{node.label}</span>
           )}
         </li>
       ))}
@@ -167,12 +167,12 @@ function Leaves({ nodes }: { nodes: Node[] }) {
 function Group({ title, branches, tone }: { title: string; branches: Branch[]; tone: string }) {
   return (
     <section className={cn('rounded-lg border p-4', tone)}>
-      <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
+      <h3 className="text-[0.9375rem] font-semibold text-foreground">{title}</h3>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {branches.map((branch) => (
           <li key={branch.code} className="rounded-md border bg-background p-3">
             <p className="flex items-baseline gap-2">
-              <span className="rounded bg-[#07579E] px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+              <span className="rounded bg-[#07579E] px-1.5 py-0.5 text-[0.6875rem] font-semibold text-white tabular-nums">
                 {branch.code}
               </span>
               <span className="text-sm font-medium leading-snug text-foreground">{branch.label}</span>
@@ -212,7 +212,7 @@ export function OmmhaClassificationDiagram() {
           sizes="(min-width: 1280px) 1248px, 100vw"
           className="h-auto w-full"
         />
-        <span className="mt-2 block text-center text-[12px] text-muted-foreground sm:hidden">
+        <span className="mt-2 block text-center text-[0.75rem] text-muted-foreground sm:hidden">
           Ketuk untuk memperbesar
         </span>
       </a>

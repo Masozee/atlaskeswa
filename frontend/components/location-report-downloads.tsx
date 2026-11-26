@@ -26,7 +26,14 @@ function saveBlob(blob: Blob, fileName: string) {
  * from the same report the page renders; the generators are imported on click
  * so the profile does not carry them.
  */
-export function LocationReportDownloads({ location }: { location: SurveyLocationDetail }) {
+export function LocationReportDownloads({
+  location,
+  xlsx = true,
+}: {
+  location: SurveyLocationDetail;
+  /** The XLSX export is for signed-in users; the public page offers PDF only. */
+  xlsx?: boolean;
+}) {
   const [busy, setBusy] = useState<Format | null>(null);
 
   async function download(format: Format) {
@@ -56,10 +63,12 @@ export function LocationReportDownloads({ location }: { location: SurveyLocation
         <HugeiconsIcon icon={Pdf01Icon} size={16} />
         {busy === 'pdf' ? 'Menyiapkan…' : 'Unduh PDF'}
       </Button>
-      <Button variant="outline" size="sm" className="gap-2" disabled={busy !== null} onClick={() => download('xlsx')}>
-        <HugeiconsIcon icon={Xls01Icon} size={16} />
-        {busy === 'xlsx' ? 'Menyiapkan…' : 'Unduh XLSX'}
-      </Button>
+      {xlsx && (
+        <Button variant="outline" size="sm" className="gap-2" disabled={busy !== null} onClick={() => download('xlsx')}>
+          <HugeiconsIcon icon={Xls01Icon} size={16} />
+          {busy === 'xlsx' ? 'Menyiapkan…' : 'Unduh XLSX'}
+        </Button>
+      )}
     </div>
   );
 }

@@ -17,12 +17,15 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.db import transaction
-from datetime import datetime, date, time as dtime
+from datetime import datetime, date, time as dtime, timedelta
+import secrets
+from django.contrib.auth import get_user_model
 
 from .models import (
     Survey, SurveyAttachment, SurveyAuditLog,
     GeographicUnit, SurveyTemplate, QuestionSection, Question,
-    QuestionChoice, DynamicSurveyResponse, QuestionAnswer, SurveyPhoto
+    QuestionChoice, DynamicSurveyResponse, QuestionAnswer, SurveyPhoto,
+    TemporaryEditorAccess,
 )
 from .serializers import (
     SurveyListSerializer, SurveyDetailSerializer,
@@ -45,12 +48,22 @@ from apps.accounts.permissions import (
 )
 from apps.accounts.mixins import SurveyorFilterMixin
 from .penyedia_layanan import load_facilities, summarize
+from apps.logs.mixins import AuditLogMixin, snapshot
+from apps.logs.models import ActivityLog as AuditActivityLog
 from apps.logs.utils import (
     log_create, log_update, log_delete,
     log_soft_delete, log_bulk_soft_delete, log_restore,
     log_survey_submit, log_survey_verify, log_survey_reject,
     log_file_upload
 )
+
+
+def _blacklist_user_tokens(user):
+    """End every session of ``user`` by blacklisting its outstanding refresh tokens."""
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+    for token in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=token)
 
 
 def _darken(hex_color: str, factor: float = 0.85) -> str:
@@ -85,7 +98,7 @@ def _is_effectively_empty_answer(value):
     return False
 
 
-class SurveyViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
+class SurveyViewSet(AuditLogMixin, SurveyorFilterMixin, viewsets.ModelViewSet):
     """
     ViewSet for Survey with verification workflow
     """
@@ -153,15 +166,10 @@ class SurveyViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
         instance = serializer.save(surveyor=self.request.user)
         log_create(self.request, instance, f'Created survey for service: {instance.service.name}')
 
-    def perform_update(self, serializer):
-        """Update survey and log activity"""
-        instance = serializer.save()
-        log_update(self.request, instance, f'Updated survey for service: {instance.service.name}')
+    def audit_label(self, obj):
+        return f'survey for service: {obj.service.name}'
 
-    def perform_destroy(self, instance):
-        """Delete survey and log activity"""
-        log_delete(self.request, instance, f'Deleted survey for service: {instance.service.name}')
-        instance.delete()
+    # perform_update / perform_destroy: AuditLogMixin logs them with a field diff.
 
     @action(detail=True, methods=['post'])
     def submit(self, request, pk=None):
@@ -330,7 +338,7 @@ class SurveyViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
         })
 
 
-class SurveyAttachmentViewSet(viewsets.ModelViewSet):
+class SurveyAttachmentViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for SurveyAttachment
     """
@@ -347,10 +355,10 @@ class SurveyAttachmentViewSet(viewsets.ModelViewSet):
         filename = instance.file.name if instance.file else 'unknown'
         log_file_upload(self.request, instance, filename)
 
-    def perform_destroy(self, instance):
-        """Delete attachment and log activity"""
-        log_delete(self.request, instance, f'Deleted attachment: {instance.file.name}')
-        instance.delete()
+    def audit_label(self, obj):
+        return f'attachment: {obj.file.name}'
+
+    # perform_destroy: AuditLogMixin logs it.
 
 
 class SurveyAuditLogViewSet(viewsets.ReadOnlyModelViewSet):
@@ -377,7 +385,7 @@ class GeographicUnitPagination(PageNumberPagination):
     max_page_size = 20000
 
 
-class GeographicUnitViewSet(viewsets.ModelViewSet):
+class GeographicUnitViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for Geographic Units (full CRUD)
     Provides hierarchical administrative unit data for cascading dropdowns
@@ -663,7 +671,7 @@ class SurveyTemplateViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
-class QuestionViewSet(viewsets.ModelViewSet):
+class QuestionViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for managing Questions (ADMIN only)
     Supports CRUD operations for survey template questions
@@ -859,7 +867,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
         return Response({'created': created_count, 'updated': updated_count, 'errors': errors})
 
 
-class QuestionSectionViewSet(viewsets.ModelViewSet):
+class QuestionSectionViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for managing Question Sections (ADMIN only)
     Supports CRUD operations for survey template sections
@@ -886,7 +894,7 @@ class QuestionSectionViewSet(viewsets.ModelViewSet):
         return [IsAuthenticated()]
 
 
-class QuestionChoiceViewSet(viewsets.ModelViewSet):
+class QuestionChoiceViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for managing Question Choices (ADMIN only)
     Supports CRUD operations for question answer choices
@@ -989,7 +997,7 @@ class DynamicSurveyResponseFilter(django_filters.FilterSet):
         ).distinct()
 
 
-class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
+class DynamicSurveyResponseViewSet(AuditLogMixin, SurveyorFilterMixin, viewsets.ModelViewSet):
     """
     ViewSet for Dynamic Survey Responses with verification workflow
     """
@@ -1032,13 +1040,23 @@ class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
         return DynamicSurveyResponseDetailSerializer
 
     def update(self, request, *args, **kwargs):
-        """Block editing responses that are locked in the verification workflow."""
+        """Block editing responses that are locked in the verification workflow.
+
+        Surveyors may only edit DRAFT and REJECTED responses. Admins may edit at
+        any status (data correction); perform_update writes the field diff to
+        the audit log either way.
+        """
         instance = self.get_object()
         editable = [
             DynamicSurveyResponse.Status.DRAFT,
             DynamicSurveyResponse.Status.REJECTED,
         ]
-        if instance.verification_status not in editable:
+        # Admins correct data at any status. A temporary editor is issued for one
+        # response precisely so it can be fixed whatever its status; the queryset
+        # already limits them to that response.
+        role = getattr(request.user, 'role', None)
+        can_edit_locked = role in ('ADMIN', 'TEMP_EDITOR') or request.user.is_superuser
+        if instance.verification_status not in editable and not can_edit_locked:
             return Response(
                 {'detail': 'Survei yang sudah diajukan atau terverifikasi tidak dapat diubah.'},
                 status=status.HTTP_403_FORBIDDEN,
@@ -1047,6 +1065,102 @@ class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
         # Return the detail representation so the client gets nested answers back
         instance.refresh_from_db()
         return Response(DynamicSurveyResponseDetailSerializer(instance, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=['get', 'post', 'delete'], url_path='temp-access')
+    def temp_access(self, request, pk=None):
+        """
+        Manage the temporary editor login for this response (admin only).
+
+        GET    -> current account and expiry, without the password.
+        POST   -> create or renew ``<id>@atlaskeswa.id`` with a new random
+                  password valid for two days. The password is returned once.
+        DELETE -> revoke the account immediately.
+        """
+        user = request.user
+        if not (user.role == 'ADMIN' or user.is_superuser):
+            return Response({'detail': 'Hanya admin yang dapat mengelola akses editor sementara.'},
+                            status=status.HTTP_403_FORBIDDEN)
+
+        response_obj = self.get_object()
+        email = TemporaryEditorAccess.email_for(response_obj.pk)
+        User = get_user_model()
+
+        def payload(access, password=None):
+            if access is None:
+                return {'email': email, 'exists': False}
+            data = {
+                'email': access.user.email,
+                'exists': True,
+                'is_active': access.is_active,
+                'expires_at': access.expires_at,
+                'created_at': access.created_at,
+                'updated_at': access.updated_at,
+                'created_by_name': (access.created_by.get_full_name() or access.created_by.email)
+                if access.created_by else None,
+            }
+            if password is not None:
+                data['password'] = password
+            return data
+
+        access = (TemporaryEditorAccess.objects
+                  .select_related('user', 'created_by')
+                  .filter(response=response_obj).first())
+
+        if request.method == 'GET':
+            return Response(payload(access))
+
+        if request.method == 'DELETE':
+            if access is None:
+                return Response(payload(None))
+            access.expires_at = timezone.now()
+            access.sessions_valid_after = access.expires_at
+            access.save(update_fields=['expires_at', 'sessions_valid_after', 'updated_at'])
+            access.user.is_active = False
+            access.user.save(update_fields=['is_active', 'updated_at'])
+            _blacklist_user_tokens(access.user)
+            log_update(request, response_obj,
+                       f'Revoked temporary editor access {email} for survey #{response_obj.pk}')
+            return Response(payload(access))
+
+        # POST: create or renew.
+        existing = User.objects.filter(email__iexact=email).first()
+        if existing is not None and existing.role != 'TEMP_EDITOR':
+            return Response(
+                {'detail': f'Email {email} sudah dipakai akun lain dan tidak dapat dijadikan editor sementara.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        password = secrets.token_urlsafe(9)  # 12 URL-safe characters
+        with transaction.atomic():
+            temp_user = existing or User(email=email, role='TEMP_EDITOR')
+            temp_user.role = 'TEMP_EDITOR'
+            temp_user.is_active = True
+            temp_user.is_staff = False
+            temp_user.first_name = 'Editor Sementara'
+            temp_user.last_name = f'#{response_obj.pk}'
+            temp_user.set_password(password)
+            temp_user.save()
+
+            now = timezone.now()
+            expires_at = now + timedelta(days=TemporaryEditorAccess.DEFAULT_LIFETIME_DAYS)
+            access, _ = TemporaryEditorAccess.objects.update_or_create(
+                user=temp_user,
+                defaults={
+                    'response': response_obj,
+                    'expires_at': expires_at,
+                    'created_by': user,
+                    # Ends sessions opened with the old password: their access
+                    # tokens are refused from now on (see ScopedJWTAuthentication).
+                    'sessions_valid_after': now,
+                },
+            )
+        # And their refresh tokens can no longer mint new access tokens.
+        _blacklist_user_tokens(temp_user)
+        log_update(request, response_obj,
+                   f'Generated temporary editor access {email} for survey #{response_obj.pk} '
+                   f'(valid until {expires_at:%d-%m-%Y %H:%M})')
+        access.refresh_from_db()
+        return Response(payload(access, password=password), status=status.HTTP_201_CREATED)
 
     def _is_mobile_request(self):
         """Check if request comes from mobile app based on User-Agent."""
@@ -1063,6 +1177,10 @@ class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
         Frontend web dashboard: admins see all, other roles use standard RBAC.
         X-Show-All header: bypasses RBAC for duplicate checking across all users.
         """
+        # Temporary editors only ever see the one response they were issued for.
+        if user.role == 'TEMP_EDITOR':
+            return queryset.filter(temp_editor_accesses__user=user)
+
         # Allow bypass for duplicate checking (mobile app checks which services already have surveys)
         if self._show_all_surveys():
             return queryset
@@ -1088,6 +1206,7 @@ class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         """Update survey response and handle answers if provided"""
+        before = snapshot(serializer.instance)
         instance = serializer.save()
         gps_update_fields = []
         if 'gps_latitude' in self.request.data:
@@ -1110,7 +1229,15 @@ class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
         if new_status == DynamicSurveyResponse.Status.SUBMITTED and not instance.submitted_at:
             instance.submitted_at = timezone.now()
             instance.save(update_fields=['submitted_at'])
-        log_update(self.request, instance, f'Updated dynamic survey response for template: {instance.template.name}')
+        extra = None
+        if answers_data and isinstance(answers_data, dict):
+            extra = {'answers': {'old': None, 'new': f'{len(answers_data)} answers submitted',
+                                 'questions': sorted(str(k) for k in answers_data)[:200]}}
+        self.audit_updated(
+            instance, before,
+            description=f'Updated dynamic survey response for template: {instance.template.name}',
+            extra_changes=extra,
+        )
 
     @action(detail=True, methods=['post'])
     def save_progress(self, request, pk=None):
@@ -2664,7 +2791,7 @@ class DynamicSurveyResponseViewSet(SurveyorFilterMixin, viewsets.ModelViewSet):
 # SURVEY PHOTO VIEW SET
 # =============================================================================
 
-class SurveyPhotoViewSet(viewsets.ModelViewSet):
+class SurveyPhotoViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for managing survey photos.
     Photos can be uploaded by verifier/admin after survey submission.
@@ -2721,7 +2848,14 @@ class SurveyPhotoViewSet(viewsets.ModelViewSet):
         # survey is read-only in the serializer; pass the validated instance directly
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(survey=survey_obj, uploaded_by=user)
+        photo = serializer.save(survey=survey_obj, uploaded_by=user)
+        photo_name = photo.image.name if photo.image else str(photo)
+        self.audit(
+            AuditActivityLog.Action.FILE_UPLOAD,
+            f'Uploaded survey photo for survey #{survey_obj.pk}: {photo_name}',
+            obj=photo,
+            metadata={'survey_id': survey_obj.pk, 'filename': photo_name},
+        )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def get_permissions(self):

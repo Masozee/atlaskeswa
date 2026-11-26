@@ -196,7 +196,7 @@
    (components/article-blocks.tsx) so what admins see is what readers get. */
 @layer components {
   .publication-prose {
-    @apply max-w-[68ch] text-[16px] leading-[1.75] text-foreground/85;
+    @apply max-w-[68ch] text-[1rem] leading-[1.75] text-foreground/85;
   }
   .publication-prose > * + * {
     @apply mt-5;
@@ -230,4 +230,169 @@
     content: attr(data-placeholder);
     @apply pointer-events-none float-left h-0 text-muted-foreground/60;
   }
+}
+
+/* ------------------------------------------------------------------------
+ * Accessibility settings (components/accessibility/accessibility-widget.tsx)
+ * Each rule is switched on by a data-a11y-* attribute on <html>; an attribute
+ * is only present when the reader changed that setting from its default.
+ * The widget itself is exempt where a rule would make it unusable.
+ * --------------------------------------------------------------------- */
+
+/* Text size: every rem-based size follows the root font size. */
+html[data-a11y-text-scale="115"] { font-size: 115%; }
+html[data-a11y-text-scale="130"] { font-size: 130%; }
+html[data-a11y-text-scale="150"] { font-size: 150%; }
+html[data-a11y-text-scale="175"] { font-size: 175%; }
+html[data-a11y-text-scale="200"] { font-size: 200%; }
+
+/* Spacing (WCAG 1.4.12 text spacing). */
+html[data-a11y-line-height="relaxed"] body :where(p, li, dd, dt, td, th, label, blockquote, figcaption, span, a, h1, h2, h3, h4, h5, h6) {
+  line-height: 1.8 !important;
+}
+html[data-a11y-line-height="loose"] body :where(p, li, dd, dt, td, th, label, blockquote, figcaption, span, a, h1, h2, h3, h4, h5, h6) {
+  line-height: 2.2 !important;
+}
+html[data-a11y-line-height] body p { margin-block-end: 1em; }
+html[data-a11y-letter-spacing="wide"] body * {
+  letter-spacing: 0.06em !important;
+  word-spacing: 0.16em !important;
+}
+html[data-a11y-letter-spacing="wider"] body * {
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.3em !important;
+}
+
+/* A typeface designed for low-vision readers. */
+html[data-a11y-readable-font] body,
+html[data-a11y-readable-font] body *:not(svg, svg *, code, pre, kbd, samp) {
+  font-family: var(--font-readable), ui-sans-serif, system-ui, sans-serif !important;
+}
+
+html[data-a11y-align-left] body :where(p, li, h1, h2, h3, h4, h5, h6, td, th, blockquote, figcaption, dd) {
+  text-align: left !important;
+}
+
+/* High contrast: pure black on white (or white on black in dark mode). */
+html[data-a11y-contrast="high"] {
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #003a70;
+  --primary-foreground: #ffffff;
+  --secondary: #ececec;
+  --secondary-foreground: #000000;
+  --muted: #ececec;
+  --muted-foreground: #1f1f1f;
+  --accent: #e0e0e0;
+  --accent-foreground: #000000;
+  --border: #000000;
+  --input: #000000;
+  --ring: #b35c00;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-border: #000000;
+}
+html.dark[data-a11y-contrast="high"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --popover: #000000;
+  --popover-foreground: #ffffff;
+  --primary: #8cc8ff;
+  --primary-foreground: #000000;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ffffff;
+  --muted: #1a1a1a;
+  --muted-foreground: #e6e6e6;
+  --accent: #262626;
+  --accent-foreground: #ffffff;
+  --border: #ffffff;
+  --input: #ffffff;
+  --ring: #ffbf47;
+  --sidebar: #000000;
+  --sidebar-foreground: #ffffff;
+  --sidebar-border: #ffffff;
+}
+/* Translucent text (text-foreground/80 and the like) goes fully opaque. */
+html[data-a11y-contrast="high"] body [class*="text-foreground/"],
+html[data-a11y-contrast="high"] body [class*="text-muted-foreground"] {
+  color: var(--foreground) !important;
+}
+html[data-a11y-contrast="high"] body a:not([data-slot="button"]) {
+  text-decoration: underline !important;
+}
+
+/* Colour filters compose: saturation then inversion. Filtering the root
+ * element keeps fixed-position UI anchored to the viewport. */
+html[data-a11y-saturation="low"] { --a11y-saturation: saturate(0.4); }
+html[data-a11y-saturation="high"] { --a11y-saturation: saturate(1.8); }
+html[data-a11y-saturation="gray"] { --a11y-saturation: grayscale(1); }
+html[data-a11y-invert] { --a11y-invert: invert(1) hue-rotate(180deg); }
+html[data-a11y-saturation],
+html[data-a11y-invert] {
+  filter: var(--a11y-saturation, ) var(--a11y-invert, );
+}
+/* Photos and maps are inverted back so they stay recognisable. */
+html[data-a11y-invert] :is(img, video, picture, canvas, .leaflet-tile-pane) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+html[data-a11y-hide-images] body :is(img, picture, video):not(.leaflet-container *) {
+  visibility: hidden !important;
+}
+html[data-a11y-hide-images] body [style*="background-image"] {
+  background-image: none !important;
+}
+
+html[data-a11y-highlight-links] body a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px !important;
+  outline: 2px solid #ffbf47 !important;
+  outline-offset: 2px;
+}
+/* Tint plain links only; a link styled as a button keeps its own colours. */
+html[data-a11y-highlight-links] body a:not([data-slot="button"]) {
+  background-color: rgb(255 191 71 / 0.25) !important;
+}
+
+html[data-a11y-highlight-headings] body :is(h1, h2, h3, h4, h5, h6) {
+  outline: 2px dashed var(--primary) !important;
+  outline-offset: 4px;
+  background-color: color-mix(in oklab, var(--primary) 8%, transparent);
+}
+
+html[data-a11y-strong-focus] *:focus-visible {
+  outline: 4px solid #ffbf47 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 8px #1a1a1a !important;
+}
+
+html[data-a11y-big-cursor],
+html[data-a11y-big-cursor] * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11.5-6.6.9 3.9 7.6-2.9 1.5-3.9-7.7L4 20z' fill='%23000' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 6 3, auto !important;
+}
+html[data-a11y-big-cursor] :is(a, button, [role="button"], summary, label, select, [role="option"]),
+html[data-a11y-big-cursor] :is(a, button, [role="button"], summary, label, select, [role="option"]) * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M9 11V4.5a1.5 1.5 0 013 0V10l.1-1a1.5 1.5 0 013 .2v1.3a1.5 1.5 0 013 .3v1.2a1.5 1.5 0 013 .4V16c0 3.5-2.6 6-6 6h-1.6c-2 0-3.6-.9-4.7-2.5L5 14.6a1.5 1.5 0 012.3-1.9L9 14.5z' fill='%23000' stroke='%23fff' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 14 4, pointer !important;
+}
+
+html[data-a11y-stop-animations] *,
+html[data-a11y-stop-animations] *::before,
+html[data-a11y-stop-animations] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Read-aloud: show what a click would read. */
+html[data-a11y-text-to-speech] body :is(p, h1, h2, h3, h4, h5, h6, li, td, th, dt, dd, label, blockquote, figcaption):hover {
+  outline: 2px dashed var(--primary);
+  outline-offset: 2px;
+  cursor: help;
 }

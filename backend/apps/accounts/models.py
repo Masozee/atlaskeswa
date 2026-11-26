@@ -37,6 +37,10 @@ class User(AbstractUser):
         SURVEYOR = 'SURVEYOR', 'Surveyor/Enumerator'
         VERIFIER = 'VERIFIER', 'Verifier'
         VIEWER = 'VIEWER', 'Viewer/Analyst'
+        # Short-lived account scoped to editing one survey response; see
+        # apps.survey.models.TemporaryEditorAccess and
+        # apps.accounts.authentication.ScopedJWTAuthentication.
+        TEMP_EDITOR = 'TEMP_EDITOR', 'Editor Sementara'
 
     # Email is required and unique
     email = models.EmailField(unique=True)

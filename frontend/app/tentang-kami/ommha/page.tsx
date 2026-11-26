@@ -1,12 +1,25 @@
 import type { Metadata } from 'next';
 import { ArticlePage } from '@/components/article-page';
-import { TENTANG_OMMHA } from '@/lib/articles';
+import { fetchSiteContent } from '@/lib/site-content';
 
-export const metadata: Metadata = {
-  title: `${TENTANG_OMMHA.title} — OMMHA`,
-  description: TENTANG_OMMHA.description,
-};
+/* Copy, cover and body are edited in the CMS (/dashboard/konten/tentang-ommha). */
 
-export default function TentangOmmhaPage() {
-  return <ArticlePage article={TENTANG_OMMHA} />;
+export async function generateMetadata(): Promise<Metadata> {
+  const content = await fetchSiteContent('tentang-ommha');
+  return { title: `${content.title} — OMMHA`, description: content.description };
+}
+
+export default async function TentangOmmhaPage() {
+  const content = await fetchSiteContent('tentang-ommha');
+  return (
+    <ArticlePage
+      article={{
+        title: content.title,
+        description: content.description,
+        parent: { href: '/tentang-kami', label: 'Tentang kami' },
+        cover: content.cover.src ? content.cover : undefined,
+        body: content.body,
+      }}
+    />
+  );
 }

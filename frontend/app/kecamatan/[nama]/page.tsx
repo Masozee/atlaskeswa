@@ -45,7 +45,7 @@ function Chapter({ title, children }: { title: string; children: React.ReactNode
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
       <dd className="text-base mt-1 tabular-nums">{value}</dd>
     </div>
   );
@@ -63,14 +63,14 @@ function DatasetTable({ entry }: { entry: KecamatanSecondaryDataset }) {
   return (
     <section>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
-        <h3 className="text-[15px] font-medium">{entry.dataset.name}</h3>
-        <p className="text-[13px] text-muted-foreground">
+        <h3 className="text-[0.9375rem] font-medium">{entry.dataset.name}</h3>
+        <p className="text-[0.8125rem] text-muted-foreground">
           {[entry.dataset.source, entry.dataset.year].filter(Boolean).join(' · ')}
         </p>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] border-collapse text-[15px]">
+        <table className="w-full min-w-[560px] border-collapse text-[0.9375rem]">
           <thead>
             <tr className="border-b">
               <th className="py-2 pr-4 text-left font-medium">Indikator</th>
@@ -83,7 +83,7 @@ function DatasetTable({ entry }: { entry: KecamatanSecondaryDataset }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.code} className="align-top even:bg-foreground/[0.03]">
-                <th scope="row" className="py-2 pr-4 text-left text-[14px] font-normal leading-snug">
+                <th scope="row" className="py-2 pr-4 text-left text-[0.875rem] font-normal leading-snug">
                   {row.name}
                   {row.is_aggregate && (
                     // The source totalled this column itself, so it is not part
@@ -98,7 +98,7 @@ function DatasetTable({ entry }: { entry: KecamatanSecondaryDataset }) {
               </tr>
             ))}
             <tr className="border-t font-medium">
-              <th scope="row" className="py-2 pr-4 text-left text-[14px]">
+              <th scope="row" className="py-2 pr-4 text-left text-[0.875rem]">
                 Gabungan (tanpa agregat sumber)
               </th>
               <td className="py-2 px-3" />
@@ -121,7 +121,7 @@ function DatasetTable({ entry }: { entry: KecamatanSecondaryDataset }) {
  *  filtered index: a kecamatan profile that cannot name its own facilities is
  *  only half a page. */
 function ServiceRow({ service }: { service: SurveyMapPoint }) {
-  const name = service.name ?? service.service_name ?? 'Tanpa nama';
+  const name = service.service_name ?? service.name ?? 'Tanpa nama';
   return (
     <li className="odd:bg-black/[0.03]">
       <Link
@@ -171,7 +171,7 @@ export default function KecamatanDetailPage({
 
       <main className={cn(PUBLIC_CONTAINER, 'pb-24')}>
         <div className="pt-8 pb-8">
-          <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="text-[0.8125rem] text-muted-foreground">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
                 <Link href="/" className="inline-block py-1 -my-1 hover:text-foreground transition-colors">
@@ -246,14 +246,14 @@ export default function KecamatanDetailPage({
                   cooperativeGestures
                 />
               </div>
-              <p className="text-[13px] text-muted-foreground mt-2">
+              <p className="text-[0.8125rem] text-muted-foreground mt-2">
                 Kecamatan ini disorot; warna menunjukkan angka gangguan jiwa per 10.000 penduduk.
               </p>
             </Chapter>
 
             <Chapter title="Data sekunder">
               {isLoading ? (
-                <p className="text-[15px] text-muted-foreground">Memuat data…</p>
+                <p className="text-[0.9375rem] text-muted-foreground">Memuat data…</p>
               ) : data && data.datasets.length > 0 ? (
                 <div className="space-y-12">
                   {data.datasets.map((entry) => (
@@ -261,7 +261,7 @@ export default function KecamatanDetailPage({
                   ))}
                 </div>
               ) : (
-                <p className="text-[15px] text-muted-foreground max-w-[60ch]">
+                <p className="text-[0.9375rem] text-muted-foreground max-w-[60ch]">
                   Belum ada data sekunder yang dipublikasikan untuk kecamatan ini.
                 </p>
               )}
@@ -283,7 +283,7 @@ export default function KecamatanDetailPage({
                   </ul>
                 </div>
               ) : (
-                <p className="text-[15px] text-muted-foreground max-w-[60ch]">
+                <p className="text-[0.9375rem] text-muted-foreground max-w-[60ch]">
                   Belum ada layanan terbit di kecamatan ini. Survei yang belum diterbitkan
                   tidak tampil di halaman publik.
                 </p>

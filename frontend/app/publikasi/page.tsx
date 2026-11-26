@@ -27,7 +27,7 @@ export default async function PublikasiPage() {
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.08]">
             Publikasi
           </h1>
-          <p className="mt-4 text-[15px] text-foreground/80 max-w-[62ch]">
+          <p className="mt-4 text-[0.9375rem] text-foreground/80 max-w-[62ch]">
             Halaman ini memuat berbagai arsip, laporan penelitian, serta siaran pers terkait
             kegiatan dan perkembangan Penelitian OMMHA.
           </p>
@@ -42,7 +42,7 @@ export default async function PublikasiPage() {
             ))}
           </div>
         ) : (
-          <p className="pt-12 text-[15px] text-muted-foreground">Belum ada publikasi.</p>
+          <p className="pt-12 text-[0.9375rem] text-muted-foreground">Belum ada publikasi.</p>
         )}
       </main>
 

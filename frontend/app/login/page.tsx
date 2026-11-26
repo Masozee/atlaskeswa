@@ -13,11 +13,13 @@ export default function LoginPage() {
       </div>
       <div className="bg-muted relative hidden lg:block">
         <Image
-          src="/a-c-ZzFIFbD7DE0-unsplash.jpg"
-          alt="Background"
+          src="/IMG_4971.JPG"
+          alt="Peserta pelatihan menempelkan catatan kontrak belajar di papan"
           fill
           sizes="50vw"
-          className="object-cover"
+          // The people stand right of centre; keep them in frame when the tall
+          // panel crops the sides.
+          className="object-cover object-[65%_50%]"
           priority
         />
       </div>

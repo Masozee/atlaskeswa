@@ -78,6 +78,11 @@ class RBACValidationMiddleware(MiddlewareMixin):
             'PATCH': ['ADMIN'],
             'DELETE': ['ADMIN'],
         },
+        r'^/v1/site-content/': {
+            'GET': ['ADMIN', 'SURVEYOR', 'VERIFIER', 'VIEWER'],  # Public page copy
+            'PUT': ['ADMIN'],  # CMS: page editor
+            'PATCH': ['ADMIN'],
+        },
         r'^/v1/analytics/': {
             'GET': ['ADMIN', 'VERIFIER', 'VIEWER'],  # Analytics accessible to viewers+
         },

@@ -25,7 +25,8 @@ from .serializers import (
 )
 from apps.accounts.permissions import IsSurveyorOrAdmin, CanAccessServiceData, IsAdmin
 from apps.accounts.mixins import StatusBasedFilterMixin
-from apps.logs.utils import log_create, log_update, log_delete
+from apps.logs.utils import log_create
+from apps.logs.mixins import AuditLogMixin, snapshot
 
 
 class MainTypeOfCareViewSet(viewsets.ReadOnlyModelViewSet):
@@ -52,7 +53,7 @@ class MainTypeOfCareViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
-class BasicStableInputsOfCareViewSet(viewsets.ModelViewSet):
+class BasicStableInputsOfCareViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for BasicStableInputsOfCare with full CRUD and bulk operations.
     Write operations (create/update/delete) require admin role.
@@ -73,8 +74,10 @@ class BasicStableInputsOfCareViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
+        pk, label, before = instance.pk, f'{instance.code} - {instance.name}', snapshot(instance)
         try:
             instance.delete()
+            self.audit_deleted(instance, pk, label, before)
         except ProtectedError:
             return Response(
                 {'detail': 'Cannot delete this BSIC category because it is referenced by existing services.'},
@@ -214,7 +217,7 @@ class ServicePagination(PageNumberPagination):
     max_page_size = 500
 
 
-class ServiceViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
+class ServiceViewSet(AuditLogMixin, StatusBasedFilterMixin, viewsets.ModelViewSet):
     """
     ViewSet for Service with comprehensive filtering and search
     Uses StatusBasedFilterMixin for RBAC filtering
@@ -290,15 +293,10 @@ class ServiceViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
         instance = serializer.save(created_by=self.request.user)
         log_create(self.request, instance, f'Created service: {instance.name}')
 
-    def perform_update(self, serializer):
-        """Update service and log activity"""
-        instance = serializer.save()
-        log_update(self.request, instance, f'Updated service: {instance.name}')
+    def audit_label(self, obj):
+        return obj.name
 
-    def perform_destroy(self, instance):
-        """Delete service and log activity"""
-        log_delete(self.request, instance, f'Deleted service: {instance.name}')
-        instance.delete()
+    # perform_update / perform_destroy: AuditLogMixin logs them with a field diff.
 
     @action(detail=False, methods=['post'], url_path='import')
     def import_csv(self, request):
@@ -507,7 +505,7 @@ class ServiceViewSet(StatusBasedFilterMixin, viewsets.ModelViewSet):
         return st.id
 
 
-class KategoriLayananViewSet(viewsets.ModelViewSet):
+class KategoriLayananViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for KategoriLayanan with full CRUD and bulk operations.
     Write operations require admin role.
@@ -608,7 +606,7 @@ class KategoriLayananViewSet(viewsets.ModelViewSet):
         return response
 
 
-class KategoriFasilitasViewSet(viewsets.ModelViewSet):
+class KategoriFasilitasViewSet(AuditLogMixin, viewsets.ModelViewSet):
     """
     ViewSet for KategoriFasilitas with full CRUD and bulk operations.
     Write operations require admin role.

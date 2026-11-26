@@ -56,10 +56,20 @@ class BucketTests(SimpleTestCase):
         self.assertEqual(bucket_keys(['Rumah Sakit Umum', 'Rumah Sakit Jiwa (RSJ)']), ['rs'])
         self.assertEqual(bucket_keys(['Rumah Sakit']), ['rs'])
         self.assertEqual(bucket_keys(['KLINIK ATAU BIRO PSIKOLOGI']), ['biro_psikologi'])
-        self.assertEqual(bucket_keys(['Organisasi Berbasis Komunitas']), ['kader'])
+        self.assertEqual(bucket_keys(['Kader Kesehatan']), ['kader'])
+
+    def test_q4_codes_6_to_10_are_rehabsos(self):
+        for label in [
+            'Balai atau Unit Rehabilitasi',
+            'Panti Sosial/Lembaga Rehabilitasi Sosial/Pondok Pesantren',
+            'Organisasi Berbasis Komunitas',
+            'Lembaga Swadaya Masyarakat (LSM)',
+            'Lembaga Kesejahteraan Sosial (LKS)',
+        ]:
+            self.assertEqual(bucket_keys([label]), ['rehabsos'], label)
 
     def test_unknown_or_missing_type_is_lainnya(self):
-        self.assertEqual(bucket_keys(['Lembaga Swadaya Masyarakat (LSM)']), ['lainnya'])
+        self.assertEqual(bucket_keys(['Jenis baru']), ['lainnya'])
         self.assertEqual(bucket_keys([]), ['lainnya'])
 
 
@@ -97,6 +107,19 @@ class SummarizeTests(SimpleTestCase):
         self.assertEqual(set(chart), {'Rumah Sakit Umum', 'Rumah Sakit Jiwa (RSJ)', 'PUSKESMAS'})
         self.assertEqual(chart['PUSKESMAS']['O'], 2)
         self.assertEqual(chart['PUSKESMAS']['total'], 2)
+
+    def test_chart_merges_rehabsos_types_into_one_bar(self):
+        summary = summarize([
+            Facility(1, 'Panti A', facility_types=['Panti Sosial/Lembaga Rehabilitasi Sosial/Pondok Pesantren',
+                                                   'Lembaga Swadaya Masyarakat (LSM)'], services={'SO1.1': 1}),
+            Facility(2, 'OBK B', facility_types=['Organisasi Berbasis Komunitas'], services={'A2': 1}),
+            Facility(3, 'Kader C', facility_types=['Kader Kesehatan'], services={'A2': 1}),
+        ])
+        chart = {c['facility_type']: c for c in summary['chart']}
+        self.assertEqual(set(chart), {'Rehabsos/agama', 'Kader Kesehatan'})
+        # Ticking two rehabsos types counts the survey once.
+        self.assertEqual(chart['Rehabsos/agama']['total'], 2)
+        self.assertEqual((chart['Rehabsos/agama']['O'], chart['Rehabsos/agama']['A']), (1, 1))
 
     def test_chart_counts_every_survey_while_tables_count_the_latest(self):
         early = datetime(2026, 7, 6, tzinfo=dt_timezone.utc)
@@ -147,7 +170,7 @@ class SummarizeTests(SimpleTestCase):
     def test_lainnya_row_only_when_something_falls_into_it(self):
         base = Facility(1, 'A', facility_types=['Puskesmas'], services={'A2': 1})
         self.assertNotIn('lainnya', [p['key'] for p in summarize([base])['providers']])
-        other = Facility(2, 'B', facility_types=['Lembaga Swadaya Masyarakat (LSM)'], services={'A2': 1})
+        other = Facility(2, 'B', facility_types=['Jenis baru'], services={'A2': 1})
         self.assertIn('lainnya', [p['key'] for p in summarize([base, other])['providers']])
 
 

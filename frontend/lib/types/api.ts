@@ -18,7 +18,7 @@ export interface User {
   first_name: string;
   last_name: string;
   full_name: string;
-  role: 'ADMIN' | 'SURVEYOR' | 'VERIFIER' | 'VIEWER';
+  role: 'ADMIN' | 'SURVEYOR' | 'VERIFIER' | 'VIEWER' | 'TEMP_EDITOR';
   role_display: string;
   phone_number?: string;
   organization?: string;
@@ -27,6 +27,8 @@ export interface User {
   is_staff: boolean;
   created_at: string;
   updated_at: string;
+  /** Set only for TEMP_EDITOR accounts: the one survey they may edit. */
+  temp_access?: { survey_id: number; expires_at: string } | null;
 }
 
 export interface LoginCredentials {

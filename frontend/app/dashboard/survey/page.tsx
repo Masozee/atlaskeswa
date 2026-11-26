@@ -425,7 +425,7 @@ export default function AllSurveysPage() {
           'outline';
         return (
           <div className="flex flex-col items-start gap-1">
-            <Badge variant={variant} className="text-[10px] px-1.5 py-0">{label}</Badge>
+            <Badge variant={variant} className="text-[0.625rem] px-1.5 py-0">{label}</Badge>
             <span className="w-12 font-medium">{row.getValue("id")}</span>
           </div>
         );
@@ -439,7 +439,7 @@ export default function AllSurveysPage() {
         const src = row.getValue("thumbnail") as string | null;
         if (!src) {
           return (
-            <div className="h-12 w-12 rounded-sm border bg-muted flex items-center justify-center text-[10px] text-muted-foreground">
+            <div className="h-12 w-12 rounded-sm border bg-muted flex items-center justify-center text-[0.625rem] text-muted-foreground">
               —
             </div>
           );

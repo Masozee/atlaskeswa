@@ -18,6 +18,9 @@ import { facilityIndex } from '@/lib/facility-types';
 import { toSentenceCase } from '@/lib/utils/text';
 import { SERVICE_TYPES, formatNumber } from './service-types';
 
+/** The chart bar `facility_type_chart` builds from Q4 codes 6–10. */
+const REHABSOS_LABEL = 'Rehabsos/agama';
+
 function ChartTooltip({ active, payload }: TooltipContentProps<ValueType, NameType>) {
   if (!active || !payload?.length) return null;
   return (
@@ -81,7 +84,10 @@ export function ServiceChart({ summary }: { summary: PenyediaLayananSummary }) {
   const data = summary.chart
     .map((row) => ({
       ...row,
-      index: facilityIndex(row.facility_type),
+      // The backend merges Q4 codes 6–10 into one bar; it sits where code 6 would.
+      index: facilityIndex(
+        row.facility_type === REHABSOS_LABEL ? 'Balai atau Unit Rehabilitasi' : row.facility_type
+      ),
       label: toSentenceCase(row.facility_type),
     }))
     .sort((a, b) => a.index - b.index || a.label.localeCompare(b.label, 'id'));
