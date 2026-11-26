@@ -10,7 +10,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { KebumenMap, desdeBranch } from '@/components/kebumen-map';
+import { KebumenMap, desdeBranch, SERVICE_GROUPS } from '@/components/kebumen-map';
 import {
   Select,
   SelectContent,
@@ -201,19 +201,6 @@ function KecamatanPanel({
     </div>
   );
 }
-
-/**
- * QL1 and QL2 as the five DESDE-LTC branches they classify into. The main
- * branch (R) and its social counterpart (SR) are one line: a reader asking
- * "how many places take people overnight" does not care which of the two.
- */
-const SERVICE_GROUPS: { label: string; branches: string[]; color: string }[] = [
-  { label: 'Rawat inap', branches: ['R', 'SR'], color: '#07579E' },
-  { label: 'Perawatan harian', branches: ['D', 'SD'], color: '#4DB6AC' },
-  { label: 'Rawat jalan', branches: ['O', 'SO'], color: '#FFBF47' },
-  { label: 'Aksesibilitas', branches: ['A', 'SA'], color: '#9575CD' },
-  { label: 'Informasi', branches: ['I', 'SI'], color: '#00979D' },
-];
 
 /** Whether any of a survey's DESDE-LTC entries classifies under one of `branches`. */
 function offersAny(entries: string[] | null, branches: string[]) {
@@ -616,14 +603,6 @@ export function HomePage({
                   <h2 className="text-3xl lg:text-5xl font-semibold tracking-tight leading-[1.1] text-white">
                     {content.hero_title}
                   </h2>
-                  <div className="flex items-center gap-3 pt-2">
-                    <Button asChild className="gap-2">
-                      <Link href="/tentang-kami">
-                        {content.hero_cta_label}
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
-                      </Link>
-                    </Button>
-                  </div>
                 </div>
               </div>
             </div>

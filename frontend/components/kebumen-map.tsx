@@ -98,6 +98,26 @@ export function desdeBranch(entry: string) {
   return (code.match(/^[A-Za-z]+/)?.[0] ?? code).toUpperCase();
 }
 
+/**
+ * QL1 and QL2 as the five DESDE-LTC branches they classify into. The main
+ * branch (R) and its social counterpart (SR) are one line: a reader asking
+ * "how many places take people overnight" does not care which of the two.
+ * Shared by the homepage filter/panels and the marker popup.
+ */
+export const SERVICE_GROUPS: { label: string; branches: string[]; color: string }[] = [
+  { label: 'Rawat inap', branches: ['R', 'SR'], color: '#07579E' },
+  { label: 'Perawatan harian', branches: ['D', 'SD'], color: '#4DB6AC' },
+  { label: 'Rawat jalan', branches: ['O', 'SO'], color: '#FFBF47' },
+  { label: 'Aksesibilitas', branches: ['A', 'SA'], color: '#9575CD' },
+  { label: 'Informasi', branches: ['I', 'SI'], color: '#00979D' },
+];
+
+/** The service types a survey's DESDE-LTC entries fall under, in SERVICE_GROUPS order. */
+function serviceGroupsOf(entries: string[] | null) {
+  const branches = new Set((entries ?? []).map(desdeBranch));
+  return SERVICE_GROUPS.filter((group) => group.branches.some((branch) => branches.has(branch)));
+}
+
 type KebumenMapProps = {
   className?: string;
   showControls?: boolean;
@@ -153,8 +173,7 @@ function markerFill(colors: string[]) {
 }
 
 function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: string[] | null }) {
-  const codes = survey.kode_desde_ltc ?? [];
-  const shownCodes = codes.slice(0, 4);
+  const serviceGroups = serviceGroupsOf(survey.kode_desde_ltc);
   const surveyDate = formatSurveyDate(survey.survey_date);
   const isVerified = survey.verification_status === "VERIFIED";
 
@@ -220,24 +239,23 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
             </p>
           )}
 
-          {shownCodes.length > 0 && (
+          {serviceGroups.length > 0 && (
             <div className="pt-1 border-t">
-              <p className="text-[0.625rem] text-muted-foreground mb-1">Kode DESDE-LTC:</p>
+              <p className="text-[0.625rem] text-muted-foreground mb-1">Jenis layanan:</p>
               <div className="flex flex-wrap gap-1">
-                {shownCodes.map((code) => (
+                {serviceGroups.map((group) => (
                   <span
-                    key={code}
-                    title={code}
-                    className="text-[0.625rem] bg-muted px-1.5 py-0.5 rounded"
+                    key={group.label}
+                    className="inline-flex items-center gap-1 text-[0.625rem] bg-muted px-1.5 py-0.5 rounded"
                   >
-                    {code.split(" — ")[0]}
+                    <span
+                      className="h-1.5 w-1.5 rounded-[2px]"
+                      style={{ backgroundColor: group.color }}
+                      aria-hidden
+                    />
+                    {group.label}
                   </span>
                 ))}
-                {codes.length > shownCodes.length && (
-                  <span className="text-[0.625rem] text-muted-foreground px-1 py-0.5">
-                    +{codes.length - shownCodes.length}
-                  </span>
-                )}
               </div>
             </div>
           )}
@@ -248,13 +266,6 @@ function SurveyMarker({ survey, colors }: { survey: PlottedSurvey; colors: strin
               <span className="font-medium">{surveyDate}</span>
             </div>
           )}
-
-          <Link
-            href={`/lokasi/${survey.id}`}
-            className="block pt-1 border-t text-xs font-medium text-primary hover:underline"
-          >
-            Lihat detail lokasi →
-          </Link>
         </div>
       </MarkerPopup>
     </MapMarker>
