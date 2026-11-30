@@ -141,6 +141,22 @@ export interface Service {
   created_by?: User;
   created_at: string;
   updated_at: string;
+  /** QuestionChoice id (string) → this facility's own description of that service. */
+  layanan_descriptions?: Record<string, string>;
+  /** Read-only: QL1/QL2 services recorded by this facility's surveys. */
+  layanan?: ServiceLayanan[];
+  kecamatan?: string;
+  operating_hours?: string;
+}
+
+/** One service (QL1/QL2 choice) a facility offers, with its own wording. */
+export interface ServiceLayanan {
+  choice_id: number;
+  question_code: string;
+  /** Generic definition from the questionnaire. */
+  label: string;
+  /** Facility-specific description; empty when not written yet. */
+  description: string;
 }
 
 export interface ServiceListItem {

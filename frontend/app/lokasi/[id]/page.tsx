@@ -156,17 +156,44 @@ function Masthead({ location, signedIn }: { location: SurveyLocationDetail; sign
             {title}
           </h1>
 
-          {location.jenis_layanan && (
-            // What the place actually does, read straight after its name rather
-            // than found halfway down the record.
-            /*
-              The questionnaire authored these descriptions in caps. Only the
-              all-caps runs are lowered, so ODGJ survives and the parenthetical
-              clarifications stay in the mixed case they were written in.
-            */
-            <p className="mt-4 text-base text-foreground/80 leading-relaxed">
-              {toSentenceCase(location.jenis_layanan)}
+          {location.service_description && (
+            <p className="mt-4 text-base text-foreground/80 leading-relaxed whitespace-pre-line">
+              {location.service_description}
             </p>
+          )}
+
+          {/*
+            What the place actually does, read straight after its name. Each
+            QL1/QL2 service shows the facility's own description (edited at
+            /dashboard/services); until one is written, the questionnaire's
+            generic definition stands in. The questionnaire authored those in
+            caps, so only the all-caps runs are lowered and ODGJ survives.
+          */}
+          {location.layanan?.some((item) => item.description) ? (
+            <ul className="mt-4 space-y-3">
+              {location.layanan.map((item) => (
+                <li key={item.choice_id} className="text-base leading-relaxed">
+                  {item.description ? (
+                    <>
+                      <span className="block text-[0.8125rem] text-muted-foreground">
+                        {toSentenceCase(item.label)}
+                      </span>
+                      <span className="block mt-0.5 text-foreground/80 whitespace-pre-line">
+                        {item.description}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-foreground/80">{toSentenceCase(item.label)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            location.jenis_layanan && (
+              <p className="mt-4 text-base text-foreground/80 leading-relaxed">
+                {toSentenceCase(location.jenis_layanan)}
+              </p>
+            )
           )}
 
           <div className="mt-6">

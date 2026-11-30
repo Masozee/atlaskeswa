@@ -480,11 +480,40 @@ class SurveyLocationDetailSerializer(SurveyMapPointSerializer):
     photos = SurveyLocationPhotoSerializer(many=True, read_only=True)
     service_details = serializers.SerializerMethodField()
     bidang_utama = serializers.SerializerMethodField()
+    layanan = serializers.SerializerMethodField()
+    service_description = serializers.SerializerMethodField()
 
     class Meta(SurveyMapPointSerializer.Meta):
         fields = SurveyMapPointSerializer.Meta.fields + [
             'status_badan_hukum', 'service_city', 'bidang_utama', 'photos', 'service_details',
+            'layanan', 'service_description',
         ]
+
+    def get_layanan(self, obj):
+        """QL1/QL2 — each service this survey recorded, with the facility's own
+        description of it (edited at /dashboard/services). `label` is the
+        questionnaire's generic definition; `description` is empty until an
+        admin writes one for this facility."""
+        descriptions = (obj.service.layanan_descriptions or {}) if obj.service else {}
+        items, seen = [], set()
+        for answer in obj.answers.all():
+            if answer.question.code not in ('QL1', 'QL2'):
+                continue
+            for choice in answer.selected_choices.all():
+                if choice.id in seen or not (choice.label or '').strip():
+                    continue
+                seen.add(choice.id)
+                items.append({
+                    'choice_id': choice.id,
+                    'label': choice.label.strip(),
+                    'description': (descriptions.get(str(choice.id)) or '').strip(),
+                })
+        return items
+
+    def get_service_description(self, obj):
+        text = (obj.service.description or '').strip() if obj.service else ''
+        # Imported rows use "-" as a blank placeholder.
+        return text if text and text.strip('-') else None
 
     def get_bidang_utama(self, obj):
         """Q3 — the sector the facility works in, which `kategori` reduces to

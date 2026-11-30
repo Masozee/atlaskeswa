@@ -2,6 +2,63 @@ from rest_framework import serializers
 from .models import MainTypeOfCare, BasicStableInputsOfCare, TargetPopulation, ServiceType, Service, KategoriLayanan, KategoriFasilitas
 
 
+LAYANAN_QUESTION_CODES = ('QL1', 'QL2')
+
+
+def service_layanan(service):
+    """The services a facility's surveys recorded, each with its own wording.
+
+    Reads the QL1/QL2 choices across the facility's live surveys (a facility can
+    be surveyed more than once) and pairs each with the facility-specific
+    description stored on ``Service.layanan_descriptions``.
+    """
+    from apps.survey.models import QuestionChoice
+
+    choices = (
+        QuestionChoice.objects
+        .filter(
+            question__code__in=LAYANAN_QUESTION_CODES,
+            selected_in_answers__response__service=service,
+            selected_in_answers__response__deleted_at__isnull=True,
+        )
+        .select_related('question')
+        .distinct()
+        .order_by('question__code', 'order', 'id')
+    )
+    descriptions = service.layanan_descriptions or {}
+    return [
+        {
+            'choice_id': choice.id,
+            'question_code': choice.question.code,
+            'label': choice.label,
+            'description': (descriptions.get(str(choice.id)) or '').strip(),
+        }
+        for choice in choices
+    ]
+
+
+def clean_layanan_descriptions(value):
+    """Validate the {choice_id: text} map, dropping empty entries."""
+    if value in (None, ''):
+        return {}
+    if not isinstance(value, dict):
+        raise serializers.ValidationError('Harus berupa objek {id_pilihan: deskripsi}.')
+    cleaned = {}
+    for key, text in value.items():
+        if not str(key).isdigit():
+            raise serializers.ValidationError(f'Kunci tidak valid: {key!r}.')
+        if text is None:
+            continue
+        if not isinstance(text, str):
+            raise serializers.ValidationError(f'Deskripsi untuk {key} harus teks.')
+        text = text.strip()
+        if len(text) > 2000:
+            raise serializers.ValidationError(f'Deskripsi untuk {key} maksimal 2000 karakter.')
+        if text:
+            cleaned[str(key)] = text
+    return cleaned
+
+
 class MainTypeOfCareSerializer(serializers.ModelSerializer):
     """Serializer for MTC classification"""
 
@@ -93,6 +150,7 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
     total_professional_staff = serializers.ReadOnlyField()
     created_by_email = serializers.EmailField(source='created_by.email', read_only=True)
     verified_by_email = serializers.EmailField(source='verified_by.email', read_only=True)
+    layanan = serializers.SerializerMethodField()
 
     # Write-only fields for creation/update
     mtc_id = serializers.PrimaryKeyRelatedField(
@@ -135,9 +193,16 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
             'total_professional_staff', 'operating_hours', 'is_24_7', 'accepts_emergency',
             'accepts_bpjs', 'accepts_private_insurance', 'funding_sources',
             'is_verified', 'is_active', 'created_by', 'created_by_email',
-            'verified_by', 'verified_by_email', 'verified_at', 'created_at', 'updated_at'
+            'verified_by', 'verified_by_email', 'verified_at', 'created_at', 'updated_at',
+            'layanan_descriptions', 'layanan',
         ]
         read_only_fields = ['id', 'created_by', 'verified_by', 'verified_at', 'created_at', 'updated_at']
+
+    def get_layanan(self, obj):
+        return service_layanan(obj)
+
+    def validate_layanan_descriptions(self, value):
+        return clean_layanan_descriptions(value)
 
 
 class ServiceCreateUpdateSerializer(serializers.ModelSerializer):
@@ -159,8 +224,11 @@ class ServiceCreateUpdateSerializer(serializers.ModelSerializer):
             'bed_capacity', 'staff_count', 'psychiatrist_count', 'psychologist_count',
             'nurse_count', 'social_worker_count', 'operating_hours', 'is_24_7',
             'accepts_emergency', 'accepts_bpjs', 'accepts_private_insurance',
-            'funding_sources', 'is_active'
+            'funding_sources', 'is_active', 'layanan_descriptions'
         ]
+
+    def validate_layanan_descriptions(self, value):
+        return clean_layanan_descriptions(value)
 
 
 class ServiceQuickCreateSerializer(serializers.ModelSerializer):

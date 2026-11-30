@@ -321,6 +321,10 @@ export interface SurveyLocationDetail extends SurveyMapPoint {
   bidang_utama: string | null;
   photos: SurveyLocationPhoto[];
   service_details: SurveyLocationServiceDetail[];
+  /** QL1/QL2 services with the facility's own description (may be empty). */
+  layanan: { choice_id: number; label: string; description: string }[];
+  /** Service.description — free-text profile of the facility. */
+  service_description: string | null;
 }
 
 export function useSurveyLocation(id?: number) {

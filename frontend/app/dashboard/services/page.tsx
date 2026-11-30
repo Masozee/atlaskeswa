@@ -49,6 +49,7 @@ import {
 } from "@tanstack/react-table";
 import { ServiceListItem } from "@/lib/types/api";
 import { Separator } from '@/components/ui/separator';
+import { ServiceEditSheet } from '@/components/service-edit-sheet';
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   SortingZA01Icon,
@@ -144,6 +145,7 @@ export default function AllServicesPage() {
     pageSize: 15,
   });
   const [importOpen, setImportOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [importResult, setImportResult] = useState<ServiceImportResult | null>(null);
   const importMutation = useImportServices();
 
@@ -264,9 +266,9 @@ export default function AllServicesPage() {
                 <HugeiconsIcon icon={ViewIcon} size={16} />
                 Lihat detail
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setEditingId(service.id)}>
                 <HugeiconsIcon icon={Edit01Icon} size={16} />
-                Edit layanan
+                Edit fasilitas
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <HugeiconsIcon icon={ClipboardIcon} size={16} />
@@ -515,6 +517,11 @@ export default function AllServicesPage() {
         )}
               </div>
         </div>
+
+      <ServiceEditSheet
+        serviceId={editingId}
+        onOpenChange={(open) => { if (!open) setEditingId(null); }}
+      />
 
       <ImportDialog
         open={importOpen}

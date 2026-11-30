@@ -195,6 +195,11 @@ class Service(models.Model):
     # Basic Information
     name = models.CharField(max_length=300, db_index=True)
     description = models.TextField(blank=True)
+    # Facility-specific wording for each service the survey recorded (QL1/QL2).
+    # The questionnaire's choice labels are generic definitions shared by every
+    # facility; this maps a QuestionChoice id (as a string) to how *this*
+    # facility actually delivers that service, shown on the public /lokasi page.
+    layanan_descriptions = models.JSONField(default=dict, blank=True)
 
     # DESDE-LTC Classifications
     mtc = models.ForeignKey(
