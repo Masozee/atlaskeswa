@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -11,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import { DynamicQuestion } from './DynamicQuestion';
 import {
   buildQuestionsMap,
@@ -47,6 +49,44 @@ interface PathStop extends Position {
   item: FlowItem;
   sectionName: string;
 }
+
+type QuestionItem = Extract<FlowItem, { kind: 'question' }>;
+
+/** Stable identity of a question on the path: survives other stops shifting. */
+const questionIdOf = (item: QuestionItem) => `${item.contextKey ?? ''}|${item.question.code}`;
+
+/** Flow conditions look answers up by plain code; detail answers live under
+ * "ctx|code", so expose each under its plain code too (first loop wins). */
+function resolveAnswers(answers: SurveyAnswers): SurveyAnswers {
+  const resolved: SurveyAnswers = { ...answers };
+  for (const [key, value] of Object.entries(answers)) {
+    if (!key.includes('|')) continue;
+    const plain = key.split('|')[1];
+    if (plain && !resolved[plain]) resolved[plain] = value;
+  }
+  return resolved;
+}
+
+/** The whole path for a set of answers, section by section. */
+function buildPath(
+  sections: NonNullable<SurveyTemplate['sections']>,
+  answers: SurveyAnswers,
+  questionsMap: ReturnType<typeof buildQuestionsMap>,
+): PathStop[] {
+  const resolved = resolveAnswers(answers);
+  const active = getActiveSections(sections, resolved, questionsMap);
+  return active.flatMap((section) =>
+    getFlowItems(section, resolved, questionsMap, sections, answers).map((item, index) => ({
+      sectionId: section.id,
+      index,
+      item,
+      sectionName: toSentenceCase(section.name || section.title || 'Bagian'),
+    }))
+  );
+}
+
+const questionIdsOf = (path: PathStop[]) =>
+  path.flatMap((s) => (s.item.kind === 'question' ? [questionIdOf(s.item)] : []));
 
 /**
  * Split saved answers into values and "other" texts, shaped the way the flow
@@ -142,30 +182,18 @@ export function SurveyWizard({
 
   const questionsMap = useMemo(() => buildQuestionsMap(sections), [sections]);
 
-  // Flow conditions look answers up by plain code; detail answers live under
-  // "ctx|code", so expose each under its plain code too (first loop wins).
-  const resolvedAnswers = useMemo<SurveyAnswers>(() => {
-    const resolved: SurveyAnswers = { ...answers };
-    for (const [key, value] of Object.entries(answers)) {
-      if (!key.includes('|')) continue;
-      const plain = key.split('|')[1];
-      if (plain && !resolved[plain]) resolved[plain] = value;
-    }
-    return resolved;
-  }, [answers]);
-
   // The whole current path, section by section.
-  const path = useMemo<PathStop[]>(() => {
-    const active = getActiveSections(sections, resolvedAnswers, questionsMap);
-    return active.flatMap((section) =>
-      getFlowItems(section, resolvedAnswers, questionsMap, sections, answers).map((item, index) => ({
-        sectionId: section.id,
-        index,
-        item,
-        sectionName: toSentenceCase(section.name || section.title || 'Bagian'),
-      }))
-    );
-  }, [sections, resolvedAnswers, questionsMap, answers]);
+  const path = useMemo(() => buildPath(sections, answers, questionsMap), [sections, answers, questionsMap]);
+
+  // The path as saved. A question not on it was opened by this revision.
+  const baselineIds = useMemo(
+    () => new Set(questionIdsOf(buildPath(sections, prepared.answers, questionsMap))),
+    [sections, prepared.answers, questionsMap]
+  );
+  const isNewStop = (s: PathStop) => s.item.kind === 'question' && !baselineIds.has(questionIdOf(s.item));
+  const isAnswered = (s: PathStop) =>
+    s.item.kind === 'question' &&
+    !isEmptyAnswer(answers[storageKeyOf(s.item.question.code, s.item.contextKey ?? '')]);
 
   const sectionIds = useMemo(() => [...new Set(path.map((stop) => stop.sectionId))], [path]);
 
@@ -202,8 +230,22 @@ export function SurveyWizard({
 
   const handleAnswerChange = (question: Question, value: SurveyAnswers[string], ctx: string) => {
     const key = storageKeyOf(question.code, ctx);
-    setAnswers((prev) => ({ ...prev, [key]: value }));
+    const nextAnswers = { ...answers, [key]: value };
+    setAnswers(nextAnswers);
     setDirty(true);
+
+    // Say when this answer re-routed the questionnaire: steps may come and go.
+    const before = new Set(questionIdsOf(path));
+    const after = new Set(questionIdsOf(buildPath(sections, nextAnswers, questionsMap)));
+    const added = [...after].filter((id) => !before.has(id)).length;
+    const removed = [...before].filter((id) => !after.has(id)).length;
+    if (added || removed) {
+      const parts = [
+        added ? `+${added} pertanyaan baru` : '',
+        removed ? `−${removed} pertanyaan tidak berlaku lagi` : '',
+      ].filter(Boolean);
+      toast.info(`Alur berubah karena jawaban ${question.code}: ${parts.join(', ')}`, { id: 'flow-change' });
+    }
 
     // Drop "other" texts of choices that are no longer selected.
     if (question.choices?.some((c) => c.has_other_input)) {
@@ -327,15 +369,18 @@ export function SurveyWizard({
   };
 
   const handleSave = async () => {
-    // Every question on the current path must hold up, not just the one on screen.
-    for (const s of path) {
+    // Every question on the current path must hold up, not just the one on
+    // screen. Steps this revision opened come first: they are the likely gaps.
+    const ordered = [...path.filter(isNewStop), ...path.filter((s) => !isNewStop(s))];
+    for (const s of ordered) {
       if (s.item.kind !== 'question') continue;
       const ctx = s.item.contextKey ?? '';
       const problem = problemWith(s.item.question, ctx);
       if (problem) {
         flag(s.item.question, ctx, problem);
         goTo(s);
-        toast.error(`${s.item.question.code}: ${problem}`);
+        const origin = isNewStop(s) ? ' (pertanyaan baru dari perubahan jawaban)' : '';
+        toast.error(`${s.item.question.code}${origin}: ${problem}`);
         return;
       }
     }
@@ -364,6 +409,18 @@ export function SurveyWizard({
   const sectionNumber = sectionIds.indexOf(stop.sectionId) + 1;
   const jumpValue = `${stop.sectionId}:${stop.index}`;
 
+  // Still to fill: required gaps, plus new steps left empty.
+  const needsAttention = (s: PathStop) =>
+    s.item.kind === 'question' &&
+    (problemWith(s.item.question, s.item.contextKey ?? '') !== null || (isNewStop(s) && !isAnswered(s)));
+  const pending = questionStops.filter(needsAttention);
+  const newStops = questionStops.filter(isNewStop);
+  const newUnanswered = newStops.filter((s) => !isAnswered(s));
+  const nextPending = atEnd
+    ? pending[0]
+    : (pending.find((s) => path.indexOf(s) > currentStopIndex) ?? pending.find((s) => path.indexOf(s) < currentStopIndex));
+  const sectionStops = questionStops.filter((s) => s.sectionId === stop.sectionId);
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       {/* Progress */}
@@ -377,7 +434,70 @@ export function SurveyWizard({
           <span className="font-medium">{progress}%</span>
         </div>
         <Progress value={progress} className="h-2" />
+        {(newStops.length > 0 || pending.length > 0) && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <p className="text-muted-foreground">
+              {newStops.length > 0 && (
+                <>
+                  <span className="font-medium text-amber-700">{newStops.length} pertanyaan baru</span> dari
+                  perubahan jawaban
+                  {newUnanswered.length > 0 ? ` (${newUnanswered.length} belum diisi)` : ''}
+                  {pending.length > 0 ? ' · ' : ''}
+                </>
+              )}
+              {pending.length > 0 && `${pending.length} perlu diisi`}
+            </p>
+            {nextPending && (
+              <Button variant="link" size="sm" className="h-auto p-0" onClick={() => goTo(nextPending)}>
+                Lanjut ke yang belum diisi →
+              </Button>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* The steps of this section; it grows as answers open new branches. */}
+      {!atEnd && sectionStops.length > 0 && (
+        <div className="rounded-lg border p-3">
+          <p className="mb-2 text-xs text-muted-foreground">
+            Langkah di bagian ini · {sectionStops.filter(isAnswered).length}/{sectionStops.length} terjawab
+          </p>
+          <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+            {sectionStops.map((s) => {
+              const q = s.item as QuestionItem;
+              const current = s === stop;
+              const answered = isAnswered(s);
+              const fresh = isNewStop(s);
+              const label = `${q.question.code}${q.contextKey ? ` [${q.contextKey}]` : ''}`;
+              return (
+                <button
+                  key={`${s.sectionId}:${s.index}`}
+                  type="button"
+                  title={`${label} · ${toSentenceCase(q.question.question_text)}`}
+                  aria-current={current ? 'step' : undefined}
+                  onClick={() => goTo(s)}
+                  className={cn(
+                    'rounded-md border px-2 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBF47]',
+                    current
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : answered
+                        ? 'border-primary/30 bg-primary/10 text-primary hover:bg-primary/20'
+                        : 'bg-background text-muted-foreground hover:bg-muted',
+                    fresh && !current && 'border-amber-400 border-dashed',
+                    errors[storageKeyOf(q.question.code, q.contextKey ?? '')] && !current && 'border-destructive text-destructive'
+                  )}
+                >
+                  {answered && !current ? '✓ ' : ''}
+                  {label}
+                  {fresh && !answered && (
+                    <span className={cn('ml-1', current ? 'text-white/90' : 'text-amber-700')}>•baru</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Jump: editing usually means fixing one answer, not walking the lot. */}
       <Select
@@ -399,8 +519,10 @@ export function SurveyWizard({
               return (
                 <SelectItem key={`${s.sectionId}:${s.index}`} value={`${s.sectionId}:${s.index}`}>
                   <span className="truncate">
+                    {isAnswered(s) ? '✓ ' : ''}
                     {q?.question.code}
                     {ctx} · {toSentenceCase(q?.question.question_text).slice(0, 70)}
+                    {isNewStop(s) && !isAnswered(s) ? ' — BARU' : ''}
                   </span>
                 </SelectItem>
               );
@@ -415,11 +537,22 @@ export function SurveyWizard({
             Semua pertanyaan pada alur ini sudah dilalui. Simpan untuk menerapkan perubahan, atau kembali untuk
             memeriksa jawaban.
           </p>
+          {pending.length > 0 && (
+            <p className="text-sm text-amber-800">
+              Masih ada {pending.length} pertanyaan yang perlu diisi
+              {newUnanswered.length > 0 ? `, ${newUnanswered.length} di antaranya pertanyaan baru` : ''}.
+            </p>
+          )}
         </div>
       ) : (
         <>
-          <div className="border-b pb-4">
+          <div className="flex items-center justify-between gap-2 border-b pb-4">
             <h2 className="text-xl font-semibold">{stop.sectionName}</h2>
+            {isNewStop(stop) && (
+              <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800">
+                Baru dari perubahan jawaban
+              </Badge>
+            )}
           </div>
 
           {contextLabel && (
