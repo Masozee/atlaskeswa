@@ -698,7 +698,31 @@ export default function SurveyDetailPage({
                         const num = Number(n);
                         return Number.isFinite(num) ? String(num) : String(n);
                       };
-                      const formatValue = (answer: any): React.ReactNode =>
+                      // Texts typed for "Lainnya, sebutkan" (or "Ya, sebutkan"),
+                      // shown under the choice they belong to.
+                      const formatOther = (answer: any): React.ReactNode => {
+                        const others: { value: string; label: string; text: string }[] = answer.other_answers ?? [];
+                        if (others.length === 0) return null;
+                        return (
+                          <ul className="mt-1 space-y-0.5">
+                            {others.map((o) => (
+                              <li key={o.value || o.text} className="text-sm">
+                                <span className="text-xs font-medium text-muted-foreground">
+                                  {o.label ? `${upper(o.label.replace(/[:：]\s*$/, ''))}:` : 'Isian:'}
+                                </span>{' '}
+                                <span className="font-medium text-foreground">{o.text}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      };
+                      const formatValue = (answer: any): React.ReactNode => (
+                        <>
+                          {formatMainValue(answer)}
+                          {formatOther(answer)}
+                        </>
+                      );
+                      const formatMainValue = (answer: any): React.ReactNode =>
                         // Choice answers: prefer human labels over the raw id list stored in text_value.
                         (answer.selected_choice_labels?.length > 0 ? upper(answer.selected_choice_labels.join(', ')) : null) ||
                         (answer.number_value !== null && answer.number_value !== undefined ? fmtNumber(answer.number_value) : null) ||

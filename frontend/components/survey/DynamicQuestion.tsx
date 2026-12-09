@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Question, QuestionOption, TableAnswer, InterventionSubQuestion } from '@/lib/types/survey-template';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,13 +14,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ClickableLabel } from './clickable-label';
+import { CoordinateFields } from './CoordinateFields';
 import { LocationInput } from './LocationInput';
 import { PROVINSI, KABUPATEN, type LocationData } from '@/lib/constants/kebumen-location';
 import { useGeographicUnits, useKebumenKecamatan } from '@/hooks/use-geographic-units';
-import { Location01Icon, Loading03Icon, VolumeHighIcon } from 'hugeicons-react';
+import { Loading03Icon, VolumeHighIcon } from 'hugeicons-react';
 import { useSpeechSynthesis } from '@/hooks/use-speech-synthesis';
 
 interface DynamicQuestionProps {
@@ -1175,86 +1175,14 @@ interface GpsInputProps {
 }
 
 function GpsInput({ value, onChange, error, questionCode }: GpsInputProps) {
-  const [isGettingLocation, setIsGettingLocation] = useState(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
-
-  const currentValue = value || { latitude: null, longitude: null };
-  const hasCoordinates = currentValue.latitude !== null && currentValue.longitude !== null;
-
-  const getLocation = useCallback(() => {
-    if (!navigator.geolocation) {
-      setGeoError('Geolocation tidak didukung oleh browser Anda');
-      return;
-    }
-
-    setIsGettingLocation(true);
-    setGeoError(null);
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        onChange({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-        setIsGettingLocation(false);
-      },
-      (err) => {
-        let errorMessage = 'Gagal mendapatkan lokasi';
-        switch (err.code) {
-          case err.PERMISSION_DENIED:
-            errorMessage = 'Akses lokasi ditolak. Silakan izinkan akses lokasi di browser Anda.';
-            break;
-          case err.POSITION_UNAVAILABLE:
-            errorMessage = 'Informasi lokasi tidak tersedia.';
-            break;
-          case err.TIMEOUT:
-            errorMessage = 'Waktu permintaan lokasi habis.';
-            break;
-        }
-        setGeoError(errorMessage);
-        setIsGettingLocation(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
-      }
-    );
-  }, [onChange]);
-
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        <Input
-          id={questionCode}
-          value={hasCoordinates
-            ? `${currentValue.latitude?.toFixed(6)}, ${currentValue.longitude?.toFixed(6)}`
-            : ''
-          }
-          disabled
-          placeholder="Klik tombol untuk mendapatkan koordinat"
-          className={cn('flex-1 bg-muted max-w-md', !hasCoordinates && error && 'border-destructive')}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          onClick={getLocation}
-          disabled={isGettingLocation}
-          className="shrink-0"
-        >
-          {isGettingLocation ? (
-            <Loading03Icon className="h-4 w-4 animate-spin" />
-          ) : (
-            <Location01Icon className="h-4 w-4" />
-          )}
-          <span className="ml-2 hidden sm:inline">
-            {isGettingLocation ? 'Mencari...' : 'Dapatkan Lokasi'}
-          </span>
-        </Button>
-      </div>
-      {geoError && (
-        <p className="text-sm text-destructive">{geoError}</p>
-      )}
+    <div className="max-w-xl space-y-2">
+      <CoordinateFields
+        idPrefix={questionCode}
+        value={value || { latitude: null, longitude: null }}
+        onChange={onChange}
+        error={error}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { useSurveyResponse, useUpdateSurveyResponse } from '@/hooks/use-survey-r
 import { useSurveyTemplate } from '@/hooks/use-survey-templates';
 import { useCurrentUser } from '@/hooks/use-auth';
 import { SurveyWizard } from '@/components/survey/SurveyWizard';
+import { SurveyPointEditor } from '@/components/survey/SurveyPointEditor';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { responsesToAnswers, type StoredAnswer } from '@/lib/survey-answers';
@@ -120,6 +121,11 @@ export default function EditSurveyPage({ params }: { params: Promise<{ id: strin
             mengoreksinya; statusnya tidak berubah dan setiap perubahan tercatat di log audit.
           </div>
         )}
+        <SurveyPointEditor
+          responseId={responseId}
+          latitude={response.latitude}
+          longitude={response.longitude}
+        />
         {/* One question at a time, as on the mobile app: changing an answer
             re-routes the questions after it. */}
         <SurveyWizard

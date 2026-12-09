@@ -1,9 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -12,7 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PROVINSI, KABUPATEN, KECAMATAN_LIST, LocationData } from '@/lib/constants/kebumen-location';
-import { Location01Icon, Loading03Icon } from 'hugeicons-react';
+import { CoordinateFields } from './CoordinateFields';
 
 interface LocationInputProps {
   value: LocationData | null;
@@ -22,9 +20,6 @@ interface LocationInputProps {
 }
 
 export function LocationInput({ value, onChange, error, required }: LocationInputProps) {
-  const [isGettingLocation, setIsGettingLocation] = useState(false);
-  const [geoError, setGeoError] = useState<string | null>(null);
-
   // Initialize with default values
   const currentValue: LocationData = value || {
     provinsi: PROVINSI,
@@ -47,50 +42,6 @@ export function LocationInput({ value, onChange, error, required }: LocationInpu
       desa,
     });
   };
-
-  const getLocation = useCallback(() => {
-    if (!navigator.geolocation) {
-      setGeoError('Geolocation tidak didukung oleh browser Anda');
-      return;
-    }
-
-    setIsGettingLocation(true);
-    setGeoError(null);
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        onChange({
-          ...currentValue,
-          koordinat: {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          },
-        });
-        setIsGettingLocation(false);
-      },
-      (err) => {
-        let errorMessage = 'Gagal mendapatkan lokasi';
-        switch (err.code) {
-          case err.PERMISSION_DENIED:
-            errorMessage = 'Akses lokasi ditolak. Silakan izinkan akses lokasi di browser Anda.';
-            break;
-          case err.POSITION_UNAVAILABLE:
-            errorMessage = 'Informasi lokasi tidak tersedia.';
-            break;
-          case err.TIMEOUT:
-            errorMessage = 'Waktu permintaan lokasi habis.';
-            break;
-        }
-        setGeoError(errorMessage);
-        setIsGettingLocation(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
-      }
-    );
-  }, [currentValue, onChange]);
 
   const hasCoordinates = currentValue.koordinat.latitude !== null && currentValue.koordinat.longitude !== null;
 
@@ -155,41 +106,17 @@ export function LocationInput({ value, onChange, error, required }: LocationInpu
         />
       </div>
 
-      {/* Koordinat - Auto-fill */}
+      {/* Koordinat - typed by hand or from GPS */}
       <div className="space-y-2">
         <Label className="text-sm font-medium">
           Koordinat {required && <span className="text-destructive">*</span>}
         </Label>
-        <div className="flex gap-2">
-          <Input
-            value={hasCoordinates
-              ? `${currentValue.koordinat.latitude?.toFixed(6)}, ${currentValue.koordinat.longitude?.toFixed(6)}`
-              : ''
-            }
-            disabled
-            placeholder="Klik tombol untuk mendapatkan koordinat"
-            className={`flex-1 bg-muted ${!hasCoordinates && error ? 'border-destructive' : ''}`}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={getLocation}
-            disabled={isGettingLocation}
-            className="shrink-0"
-          >
-            {isGettingLocation ? (
-              <Loading03Icon className="h-4 w-4 animate-spin" />
-            ) : (
-              <Location01Icon className="h-4 w-4" />
-            )}
-            <span className="ml-2 hidden sm:inline">
-              {isGettingLocation ? 'Mencari...' : 'Dapatkan Lokasi'}
-            </span>
-          </Button>
-        </div>
-        {geoError && (
-          <p className="text-sm text-destructive">{geoError}</p>
-        )}
+        <CoordinateFields
+          idPrefix="lokasi"
+          value={currentValue.koordinat}
+          onChange={(koordinat) => onChange({ ...currentValue, koordinat })}
+          error={error}
+        />
         {!hasCoordinates && required && (
           <p className="text-sm text-muted-foreground">
             Koordinat harus diisi sebelum menyimpan survei

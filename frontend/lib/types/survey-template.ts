@@ -266,6 +266,9 @@ export interface SurveyResponseUpdate {
   latitude?: number | null;
   longitude?: number | null;
   location_accuracy?: number | null;
+  /** Survey point; the API maps these onto latitude/longitude. */
+  gps_latitude?: number | null;
+  gps_longitude?: number | null;
   surveyor_notes?: string;
   answers?: SurveyAnswers;
 }
