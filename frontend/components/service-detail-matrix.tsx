@@ -5,6 +5,7 @@ import {
   type SurveyLocationServiceDetail,
 } from '@/hooks/use-survey-responses';
 import { toSentenceCase } from '@/lib/utils/text';
+import { choiceLabelsWithOther } from '@/lib/location-report';
 
 const EMPTY = '—';
 
@@ -65,7 +66,7 @@ function tableLines(rows: Record<string, unknown>[]): string[] {
 
 function answerContent(answer: SurveyLocationAnswer): React.ReactNode {
   if (answer.selected_choice_labels.length > 0) {
-    return toSentenceCase(answer.selected_choice_labels.join(', '));
+    return choiceLabelsWithOther(answer).join(', ');
   }
   if (answer.number_value !== null) return formatNumber(answer.number_value);
   if (answer.boolean_value !== null) return answer.boolean_value ? 'Ya' : 'Tidak';

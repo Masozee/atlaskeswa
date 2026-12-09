@@ -225,6 +225,27 @@ const rupiah = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 });
 
+/**
+ * Choice labels with the text typed for "Ya, sebutkan" / "Lainnya, sebutkan"
+ * beside the choice it explains: "Ya — Bekerjasama dengan Puskesmas". The
+ * typed text keeps its own casing; only the questionnaire label is normalised.
+ */
+export function choiceLabelsWithOther(answer: SurveyLocationAnswer): string[] {
+  const others = answer.other_answers ?? [];
+  const used = new Set<number>();
+  const labels = answer.selected_choice_labels.map((label) => {
+    const index = others.findIndex((other, i) => !used.has(i) && other.label === label);
+    if (index === -1) return toSentenceCase(label);
+    used.add(index);
+    return `${toSentenceCase(label)} — ${others[index].text}`;
+  });
+  // Older answers stored one plain string with no choice to pin it to.
+  others.forEach((other, i) => {
+    if (!used.has(i)) labels.push(other.text);
+  });
+  return labels;
+}
+
 function findAnswer(detail: SurveyLocationServiceDetail, row: Row) {
   return detail.answers.find((answer) => row.matches(answer.question_text.toUpperCase()));
 }
@@ -239,8 +260,10 @@ function numberOf(answer: SurveyLocationAnswer | undefined): number | null {
 function pooledLabels(details: SurveyLocationServiceDetail[], row: Row): string[] {
   const labels = new Map<string, string>();
   for (const detail of details) {
-    for (const label of findAnswer(detail, row)?.selected_choice_labels ?? []) {
-      if (!labels.has(label.toUpperCase())) labels.set(label.toUpperCase(), toSentenceCase(label));
+    const answer = findAnswer(detail, row);
+    if (!answer) continue;
+    for (const label of choiceLabelsWithOther(answer)) {
+      if (!labels.has(label.toUpperCase())) labels.set(label.toUpperCase(), label);
     }
   }
   return Array.from(labels.values());

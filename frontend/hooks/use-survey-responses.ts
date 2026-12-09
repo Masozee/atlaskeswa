@@ -295,6 +295,8 @@ export interface SurveyLocationAnswer {
   boolean_value: boolean | null;
   selected_choice_labels: string[];
   other_text: string | null;
+  /** Text typed for "Ya/Lainnya, sebutkan", paired with the choice it explains. */
+  other_answers?: { value: string; label: string; text: string }[];
   geographic_unit_display: string | null;
   table_data: unknown;
   context_key: string;

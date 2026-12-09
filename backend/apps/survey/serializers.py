@@ -202,6 +202,43 @@ class SurveyTemplateDetailSerializer(serializers.ModelSerializer):
 # DYNAMIC SURVEY RESPONSE SERIALIZERS
 # =============================================================================
 
+def other_answers(obj):
+    """Texts typed for "Lainnya, sebutkan", each paired with its choice.
+
+    other_text is a JSON object keyed by choice value ({"99": "Posyandu"});
+    older answers hold one plain string.
+    """
+    raw = (obj.other_text or '').strip()
+    if not raw:
+        return []
+    selected = list(obj.selected_choices.all())
+    by_value = {c.value: c for c in selected}
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        parsed = raw
+    if isinstance(parsed, dict):
+        items = []
+        for value, text in parsed.items():
+            text = str(text or '').strip()
+            if not text:
+                continue
+            choice = by_value.get(str(value))
+            if selected and choice is None:
+                continue  # choice was unselected; its text is stale
+            items.append({'value': str(value), 'label': choice.label if choice else '', 'text': text})
+        return items
+    text = str(parsed).strip()
+    if not text:
+        return []
+    other = next((c for c in selected if c.has_other_input), None)
+    return [{
+        'value': other.value if other else '',
+        'label': other.label if other else '',
+        'text': text,
+    }]
+
+
 class QuestionAnswerSerializer(serializers.ModelSerializer):
     """Serializer for question answers"""
 
@@ -227,40 +264,7 @@ class QuestionAnswerSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at', 'updated_at']
 
     def get_other_answers(self, obj):
-        """Texts typed for "Lainnya, sebutkan", each paired with its choice.
-
-        other_text is a JSON object keyed by choice value ({"99": "Posyandu"});
-        older answers hold one plain string.
-        """
-        raw = (obj.other_text or '').strip()
-        if not raw:
-            return []
-        selected = list(obj.selected_choices.all())
-        by_value = {c.value: c for c in selected}
-        try:
-            parsed = json.loads(raw)
-        except (TypeError, ValueError):
-            parsed = raw
-        if isinstance(parsed, dict):
-            items = []
-            for value, text in parsed.items():
-                text = str(text or '').strip()
-                if not text:
-                    continue
-                choice = by_value.get(str(value))
-                if selected and choice is None:
-                    continue  # choice was unselected; its text is stale
-                items.append({'value': str(value), 'label': choice.label if choice else '', 'text': text})
-            return items
-        text = str(parsed).strip()
-        if not text:
-            return []
-        other = next((c for c in selected if c.has_other_input), None)
-        return [{
-            'value': other.value if other else '',
-            'label': other.label if other else '',
-            'text': text,
-        }]
+        return other_answers(obj)
 
     def get_selected_choice_values(self, obj):
         return list(obj.selected_choices.values_list('value', flat=True))
@@ -479,6 +483,7 @@ class SurveyLocationAnswerSerializer(serializers.ModelSerializer):
     question_code = serializers.CharField(source='question.code', read_only=True)
     question_text = serializers.CharField(source='question.question_text', read_only=True)
     selected_choice_labels = serializers.SerializerMethodField()
+    other_answers = serializers.SerializerMethodField()
     geographic_unit_display = serializers.SerializerMethodField()
 
     class Meta:
@@ -486,13 +491,18 @@ class SurveyLocationAnswerSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'question_code', 'question_text',
             'text_value', 'number_value', 'date_value', 'time_value', 'boolean_value',
-            'selected_choice_labels', 'other_text', 'geographic_unit_display',
+            'selected_choice_labels', 'other_text', 'other_answers', 'geographic_unit_display',
             'table_data', 'context_key',
         ]
 
     def get_selected_choice_labels(self, obj):
         # Reads the prefetched choices instead of re-querying per answer.
         return [c.label for c in obj.selected_choices.all() if c.label]
+
+    def get_other_answers(self, obj):
+        # "Ya, sebutkan" / "Lainnya, sebutkan": the typed text belongs with its
+        # choice, or a bare "Ya" hides what the facility actually does.
+        return other_answers(obj)
 
     def get_geographic_unit_display(self, obj):
         if obj.geographic_unit:
