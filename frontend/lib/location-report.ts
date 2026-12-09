@@ -298,8 +298,16 @@ function summarise(details: SurveyLocationServiceDetail[], row: Row): ReportValu
       return payments.length > 0 ? payments : EMPTY;
     }
     case 'kerjasama': {
-      const partnerships = pooledLabels(details, row).map((label) => label.toUpperCase());
-      return partnerships.includes('YA') ? 'Ya' : partnerships.includes('TIDAK') ? 'Tidak' : EMPTY;
+      // Labels may carry the typed partner ("Ya — Bekerjasama dengan Puskesmas"),
+      // so match on the choice itself and keep the text with the "Ya".
+      const partnerships = pooledLabels(details, row);
+      const isChoice = (label: string, choice: string) => {
+        const upper = label.toUpperCase();
+        return upper === choice || upper.startsWith(`${choice} — `);
+      };
+      const yes = partnerships.filter((label) => isChoice(label, 'YA'));
+      if (yes.length > 0) return yes.join('; ');
+      return partnerships.some((label) => isChoice(label, 'TIDAK')) ? 'Tidak' : EMPTY;
     }
     default:
       return pooledLabels(details, row).join(', ') || EMPTY;
