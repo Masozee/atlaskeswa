@@ -154,6 +154,11 @@ interface SurveyWizardProps {
   onSaved?: () => void;
   onBack?: () => void;
   submitLabel?: string;
+  /**
+   * Filling the questionnaire again from scratch (full edit). Nothing is
+   * "new" against an empty start, so re-route markers and toasts stay off.
+   */
+  fresh?: boolean;
 }
 
 /**
@@ -168,6 +173,7 @@ export function SurveyWizard({
   onSaved,
   onBack,
   submitLabel = 'Simpan Perubahan',
+  fresh = false,
 }: SurveyWizardProps) {
   const sections = useMemo(() => template.sections ?? [], [template.sections]);
   const prepared = useMemo(() => prepareAnswers(initialAnswers, template), [initialAnswers, template]);
@@ -190,7 +196,8 @@ export function SurveyWizard({
     () => new Set(questionIdsOf(buildPath(sections, prepared.answers, questionsMap))),
     [sections, prepared.answers, questionsMap]
   );
-  const isNewStop = (s: PathStop) => s.item.kind === 'question' && !baselineIds.has(questionIdOf(s.item));
+  const isNewStop = (s: PathStop) =>
+    !fresh && s.item.kind === 'question' && !baselineIds.has(questionIdOf(s.item));
   const isAnswered = (s: PathStop) =>
     s.item.kind === 'question' &&
     !isEmptyAnswer(answers[storageKeyOf(s.item.question.code, s.item.contextKey ?? '')]);
@@ -239,7 +246,7 @@ export function SurveyWizard({
     const after = new Set(questionIdsOf(buildPath(sections, nextAnswers, questionsMap)));
     const added = [...after].filter((id) => !before.has(id)).length;
     const removed = [...before].filter((id) => !after.has(id)).length;
-    if (added || removed) {
+    if (!fresh && (added || removed)) {
       const parts = [
         added ? `+${added} pertanyaan baru` : '',
         removed ? `−${removed} pertanyaan tidak berlaku lagi` : '',

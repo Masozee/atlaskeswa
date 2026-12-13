@@ -81,7 +81,7 @@ import {
 } from "@tanstack/react-table";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SortingZA01Icon } from "@hugeicons/core-free-icons";
-import { MoreHorizontalIcon, ViewIcon, Delete01Icon, PlusSignIcon, InformationCircleIcon, Edit02Icon, Upload01Icon, Download01Icon, GlobalIcon } from 'hugeicons-react';
+import { MoreHorizontalIcon, ViewIcon, Delete01Icon, PlusSignIcon, InformationCircleIcon, Edit02Icon, RefreshIcon, Upload01Icon, Download01Icon, GlobalIcon } from 'hugeicons-react';
 import { toast } from 'sonner';
 
 /** Shape of POST /surveys/responses/import/ */
@@ -568,7 +568,13 @@ export default function AllSurveysPage() {
             <DropdownMenuItem asChild>
               <Link href={`/dashboard/survey/${row.original.id}/edit`}>
                 <Edit02Icon className="mr-2 h-4 w-4" />
-                Edit
+                Edit Sebagian
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href={`/dashboard/survey/${row.original.id}/edit?mode=full`}>
+                <RefreshIcon className="mr-2 h-4 w-4" />
+                Edit Penuh
               </Link>
             </DropdownMenuItem>
             {canPublish && (

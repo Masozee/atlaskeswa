@@ -50,6 +50,7 @@ import {
   Upload06Icon,
   Delete01Icon,
   PencilEdit02Icon,
+  RefreshIcon,
   MoreHorizontalIcon,
 } from 'hugeicons-react';
 import {
@@ -410,7 +411,15 @@ export default function SurveyDetailPage({
                         onClick={() => router.push(`/dashboard/survey/${id}/edit`)}
                       >
                         <PencilEdit02Icon className="h-4 w-4" />
-                        Edit
+                        Edit Sebagian
+                      </DropdownMenuItem>
+                    )}
+                    {canEdit && (
+                      <DropdownMenuItem
+                        onClick={() => router.push(`/dashboard/survey/${id}/edit?mode=full`)}
+                      >
+                        <RefreshIcon className="h-4 w-4" />
+                        Edit Penuh
                       </DropdownMenuItem>
                     )}
                     {canVerify && (
