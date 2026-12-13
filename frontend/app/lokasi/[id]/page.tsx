@@ -168,8 +168,27 @@ function Masthead({ location, signedIn }: { location: SurveyLocationDetail; sign
             /dashboard/services); until one is written, the questionnaire's
             generic definition stands in. The questionnaire authored those in
             caps, so only the all-caps runs are lowered and ODGJ survives.
+            Once the facility has its own "Tentang Fasilitas" text, the generic
+            definitions are dropped: only per-service descriptions remain.
           */}
-          {location.layanan?.some((item) => item.description) ? (
+          {location.service_description ? (
+            location.layanan?.some((item) => item.description) && (
+              <ul className="mt-4 space-y-3">
+                {location.layanan
+                  .filter((item) => item.description)
+                  .map((item) => (
+                    <li key={item.choice_id} className="text-base leading-relaxed">
+                      <span className="block text-[0.8125rem] text-muted-foreground">
+                        {toSentenceCase(item.label)}
+                      </span>
+                      <span className="block mt-0.5 text-foreground/80 whitespace-pre-line">
+                        {item.description}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            )
+          ) : location.layanan?.some((item) => item.description) ? (
             <ul className="mt-4 space-y-3">
               {location.layanan.map((item) => (
                 <li key={item.choice_id} className="text-base leading-relaxed">
